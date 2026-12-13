@@ -171,7 +171,12 @@ jobs:
             export APPLE_PASSWORD="$RAW_APPLE_PASSWORD"
             export APPLE_TEAM_ID="$RAW_APPLE_TEAM_ID"
           fi
-          npx tauri build --target universal-apple-darwin --bundles dmg
+          for attempt in 1 2 3; do
+            npx tauri build --target universal-apple-darwin --bundles dmg && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Retrying DMG bundling after transient hdiutil failure (attempt $attempt/3)..."
+            sleep 5
+          done
 
       - name: Stage macOS Universal DMG
         run: |

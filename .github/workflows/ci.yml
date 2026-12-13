@@ -127,7 +127,13 @@ jobs:
       - name: Build macOS Universal DMG
         env:
           CI: true
-        run: npx tauri build --target universal-apple-darwin --bundles dmg
+        run: |
+          for attempt in 1 2 3; do
+            npx tauri build --target universal-apple-darwin --bundles dmg && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Retrying DMG bundling after transient hdiutil failure (attempt $attempt/3)..."
+            sleep 5
+          done
 
       - name: Upload macOS Universal DMG
         uses: actions/upload-artifact@v4
