@@ -935,8 +935,8 @@ class RadioPlaybackService : MediaLibraryService() {
         const val EXTRA_TOP40 = "station_top40"
 
         private val AUTO_CATEGORIES = listOf(
-            StationScope.TOP40 to "Global Hit Music & CHR",
             StationScope.FAVORITES to "Your Starred Stations",
+            StationScope.TOP40 to "Global Hit Music & CHR",
             StationScope.SINGAPORE to "Mediacorp, SPH & More",
             StationScope.MALAYSIA to "MY FM, Hitz, Fly & More",
             StationScope.CHINA_HK_TW to "Shanghai SMG, RTHK, Taiwan",

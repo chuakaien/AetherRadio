@@ -29,6 +29,7 @@ data class StationsFile(
 )
 
 enum class StationScope(val key: String, val label: String) {
+    FAVORITES("fav", "Favorites"),
     ALL("all", "All"),
     TOP40("top40", "Top 40"),
     SINGAPORE("sg", "Singapore"),
@@ -36,17 +37,16 @@ enum class StationScope(val key: String, val label: String) {
     CHINA_HK_TW("cn", "China & HK/TW"),
     JP_KR("jpkr", "JP & KR"),
     WEST("west", "West"),
-    FAVORITES("fav", "Favorites"),
     DISCOVER("explore", "Discover"),
     ;
 
     companion object {
         fun fromKey(key: String?): StationScope =
-            entries.firstOrNull { it.key == key } ?: TOP40
+            entries.firstOrNull { it.key == key } ?: FAVORITES
     }
 }
 
-enum class QualityTier { HIGH, MID, LOW }
+enum class QualityTier { HD, HIGH, STD, LOW }
 
 data class FormatMeta(
     val tier: QualityTier,
@@ -55,34 +55,36 @@ data class FormatMeta(
 )
 
 object StationQuality {
-    private val BITRATE_REGEX = Regex("(\\d+)\\s*k", RegexOption.IGNORE_CASE)
+    private val BITRATE_REGEX = Regex("(\\d+)\\s*K", RegexOption.IGNORE_CASE)
 
     fun parse(formatStr: String?): FormatMeta {
         val raw = formatStr?.trim().takeUnless { it.isNullOrEmpty() } ?: "Stream"
         val upper = raw.uppercase()
-        val bitrate = BITRATE_REGEX.find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()
-        val isAac = upper.contains("AAC") || upper.contains("HLS") || upper.contains("OPUS")
-        val isFlac = upper.contains("FLAC")
 
-        val tier = when {
-            isFlac -> QualityTier.HIGH
-            bitrate != null && isAac -> when {
-                bitrate >= 96 -> QualityTier.HIGH
-                bitrate >= 56 -> QualityTier.MID
-                else -> QualityTier.LOW
-            }
-            bitrate != null -> when {
-                bitrate >= 160 -> QualityTier.HIGH
-                bitrate >= 96 -> QualityTier.MID
-                else -> QualityTier.LOW
-            }
-            upper.contains("HLS") -> QualityTier.HIGH
-            else -> QualityTier.MID
+        if (upper.contains("FLAC") || upper.contains("LOSSLESS")) {
+            return FormatMeta(tier = QualityTier.HD, label = "HD", raw = raw)
         }
 
+        val kbps = BITRATE_REGEX.find(upper)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+        val mult = when {
+            upper.contains("AAC+") || upper.contains("AACP") || upper.contains("HE-AAC") -> 2.0
+            upper.contains("OPUS") -> 2.1
+            upper.contains("AAC") -> 1.35
+            upper.contains("MP3") -> 1.0
+            else -> 1.0
+        }
+
+        val score = if (kbps > 0) kotlin.math.round(kbps * mult).toInt() else 100
+        val tier = when {
+            score >= 220 -> QualityTier.HD
+            score >= 140 -> QualityTier.HIGH
+            score >= 85 -> QualityTier.STD
+            else -> QualityTier.LOW
+        }
         val label = when (tier) {
-            QualityTier.HIGH -> "HD"
-            QualityTier.MID -> "Std"
+            QualityTier.HD -> "HD"
+            QualityTier.HIGH -> "High"
+            QualityTier.STD -> "Std"
             QualityTier.LOW -> "Low"
         }
         return FormatMeta(tier = tier, label = label, raw = raw)

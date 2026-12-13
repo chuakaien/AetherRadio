@@ -59,7 +59,7 @@ data class UpdateUiState(
 }
 
 data class MainUiState(
-    val selectedScope: StationScope = StationScope.TOP40,
+    val selectedScope: StationScope = StationScope.FAVORITES,
     val searchQuery: String = "",
     val visibleStations: List<Station> = emptyList(),
     val totalStations: Int = 0,
@@ -74,7 +74,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = StationRepository.getInstance(application)
 
-    private val _selectedScope = MutableStateFlow(repository.settings.value.lastScope)
+    private val _selectedScope = MutableStateFlow(StationScope.FAVORITES)
     private val _searchQuery = MutableStateFlow("")
     private val _discover = MutableStateFlow(DiscoverState())
     private val _updateState = MutableStateFlow(UpdateUiState())
@@ -138,7 +138,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = MainUiState(selectedScope = repository.settings.value.lastScope),
+        initialValue = MainUiState(selectedScope = StationScope.FAVORITES),
     )
 
     init {

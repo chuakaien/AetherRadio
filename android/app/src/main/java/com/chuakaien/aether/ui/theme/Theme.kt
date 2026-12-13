@@ -21,11 +21,16 @@ object AetherColors {
     val Muted = Color(0xFFA1A1A6)
     val Success = Color(0xFF30D158)
     val Warning = Color(0xFFFFB340)
+    val WarningBg = Color(0x26FFB340)
     val Danger = Color(0xFFFF453A)
+    val QualityHdBg = Color(0x26FFD60A)
+    val QualityHdText = Color(0xFFFFD60A)
     val QualityHighBg = Color(0x2630D158)
-    val QualityMidBg = Color(0x2464D2FF)
-    val QualityMidText = Color(0xFF64D2FF)
-    val QualityLowBg = Color(0x26FFB340)
+    val QualityHighText = Color(0xFF6EE78F)
+    val QualityStdBg = Color(0x2464D2FF)
+    val QualityStdText = Color(0xFF7CD8FF)
+    val QualityLowBg = Color(0x14FFFFFF)
+    val QualityLowText = Color(0xFFA1A1A6)
 }
 
 private val AetherDarkColorScheme = darkColorScheme(

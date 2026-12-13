@@ -21,7 +21,7 @@ data class AppSettings(
     val keepScreenOn: Boolean = true,
     val autoOverlayOnLeave: Boolean = false,
     val lastStationId: String? = null,
-    val lastScope: StationScope = StationScope.TOP40,
+    val lastScope: StationScope = StationScope.FAVORITES,
 )
 
 @Serializable
@@ -274,7 +274,7 @@ class StationRepository private constructor(private val appContext: Context) {
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, true),
             autoOverlayOnLeave = prefs.getBoolean(KEY_AUTO_OVERLAY_ON_LEAVE, false),
             lastStationId = prefs.getString(KEY_LAST_STATION_ID, null),
-            lastScope = StationScope.fromKey(prefs.getString(KEY_LAST_SCOPE, StationScope.TOP40.key)),
+            lastScope = StationScope.fromKey(prefs.getString(KEY_LAST_SCOPE, StationScope.FAVORITES.key)),
         )
     }
 

@@ -1,7 +1,6 @@
 package com.chuakaien.aether.data
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StationRepositoryTest {
@@ -35,6 +34,10 @@ class StationRepositoryTest {
         assertEquals("United States", StationRepository.normalizeCountryName("The United States Of America", "US"))
         assertEquals("BBC", StationRepository.titleCase("bbc"))
         assertEquals("K-Pop / EDM", StationRepository.titleCase("kpop / edm"))
-        assertTrue(StationQuality.parse("HLS AAC").tier == QualityTier.HIGH)
+        assertEquals(QualityTier.HD, StationQuality.parse("AAC 320k").tier)
+        assertEquals(QualityTier.HIGH, StationQuality.parse("AAC+ 96k").tier)
+        assertEquals(QualityTier.STD, StationQuality.parse("AAC+ 64k").tier)
+        assertEquals(QualityTier.LOW, StationQuality.parse("AAC 48k").tier)
+        assertEquals(StationScope.FAVORITES, StationScope.entries.first())
     }
 }

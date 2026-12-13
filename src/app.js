@@ -33,7 +33,7 @@ const state = {
   exploreStations: [],
   favorites: new Set(),
   player: null,
-  scope: "all",
+  scope: "fav",
   query: "",
   sort: "default",
   updateInfo: null,

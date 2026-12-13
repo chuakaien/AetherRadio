@@ -1326,9 +1326,10 @@ private fun StationCard(
 private fun QualityPill(formatStr: String) {
     val meta = remember(formatStr) { StationQuality.parse(formatStr) }
     val (bg, fg) = when (meta.tier) {
-        QualityTier.HIGH -> AetherColors.QualityHighBg to AetherColors.Success
-        QualityTier.MID -> AetherColors.QualityMidBg to AetherColors.QualityMidText
-        QualityTier.LOW -> AetherColors.QualityLowBg to AetherColors.Warning
+        QualityTier.HD -> AetherColors.QualityHdBg to AetherColors.QualityHdText
+        QualityTier.HIGH -> AetherColors.QualityHighBg to AetherColors.QualityHighText
+        QualityTier.STD -> AetherColors.QualityStdBg to AetherColors.QualityStdText
+        QualityTier.LOW -> AetherColors.QualityLowBg to AetherColors.QualityLowText
     }
     Surface(
         shape = RoundedCornerShape(999.dp),
@@ -1351,9 +1352,9 @@ private fun StatusPill(status: PlaybackStatus, reconnectAttempt: Int) {
     val (label, bg, fg) = when (status) {
         PlaybackStatus.PLAYING -> Triple("LIVE", AetherColors.AccentSoft, AetherColors.AccentText)
         PlaybackStatus.BUFFERING -> Triple("BUFFERING", Color.White.copy(alpha = 0.10f), AetherColors.Text)
-        PlaybackStatus.RECONNECTING -> Triple("RECONNECTING ($reconnectAttempt)", AetherColors.QualityLowBg, AetherColors.Warning)
+        PlaybackStatus.RECONNECTING -> Triple("RECONNECTING ($reconnectAttempt)", AetherColors.WarningBg, AetherColors.Warning)
         PlaybackStatus.PAUSED -> Triple("PAUSED", Color.White.copy(alpha = 0.08f), AetherColors.Muted)
-        PlaybackStatus.ERROR -> Triple("SIGNAL LOST", AetherColors.QualityLowBg, AetherColors.Danger)
+        PlaybackStatus.ERROR -> Triple("SIGNAL LOST", AetherColors.WarningBg, AetherColors.Danger)
         PlaybackStatus.IDLE -> Triple("READY", Color.White.copy(alpha = 0.08f), AetherColors.Muted)
     }
     Surface(
