@@ -563,6 +563,7 @@ async function init() {
       updateProgressWrap.hidden = false;
       updateProgress.removeAttribute("value");
       updateActionBtn.hidden = true;
+      updateActionBtn.disabled = true;
       setUpdateStatus("");
       return;
     }
@@ -583,6 +584,7 @@ async function init() {
             : `Update & Restart${sizeMb}`;
       } else {
         updateActionBtn.hidden = true;
+        updateActionBtn.disabled = true;
       }
       setUpdateStatus("SHA-256 verified directly against GitHub Releases.");
     } else {
@@ -590,6 +592,9 @@ async function init() {
       tagEl.textContent = `v${info.current_version}`;
       notesEl.textContent = `Aether v${info.current_version} is the latest available release.`;
       updateActionBtn.hidden = true;
+      updateActionBtn.disabled = true;
+      if (el("updateDot")) el("updateDot").hidden = true;
+      if (el("updateBanner")) el("updateBanner").hidden = true;
       setUpdateStatus("No updates needed.", "ok");
     }
   }
@@ -632,7 +637,7 @@ async function init() {
 
   async function startUpdateInstall() {
     const info = state.updateInfo;
-    if (!info || !info.download_url || !info.asset_name || state.updateInstalling) return;
+    if (!info || !info.has_update || !info.download_url || !info.asset_name || state.updateInstalling) return;
     state.updateInstalling = true;
     updateActionBtn.disabled = true;
     updateCloseBtn.disabled = true;

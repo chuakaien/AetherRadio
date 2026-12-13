@@ -380,7 +380,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     fun downloadAndInstallUpdate(context: Context) {
         val current = _updateState.value
         val info = current.info ?: return
-        if (current.downloading) return
+        if (!info.hasUpdate || current.downloading) return
 
         // If already downloaded & verified, trigger install directly
         val existing = current.readyApk
