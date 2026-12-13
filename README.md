@@ -51,9 +51,9 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Aether-v0.8.1-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Aether-v0.8.1-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `Aether-v0.8.1-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `Aether-v0.8.2-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Aether-v0.8.2-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `Aether-v0.8.2-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
 
 > **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify Aether.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/Aether.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 
@@ -143,7 +143,7 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 | [**macOS Guide**](docs/MACOS.md) | Universal `.dmg` installation, Gatekeeper first-launch note, menu bar & Dock behavior |
 | [**Android Car & Auto Guide**](docs/ANDROID_CAR.md) | Sideloading on car head units, Android Auto developer setup, steering-wheel controls & car settings |
 | [**Build & Architecture**](docs/BUILDING.md) | Repository layout, toolchain prerequisites, signing, and build commands |
-| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.8.1` back to `v0.1.0` |
+| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.8.2` back to `v0.1.0` |
 
 ---
 
