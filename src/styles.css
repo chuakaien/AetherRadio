@@ -766,6 +766,10 @@ body {
   background: #121212;
 }
 
+.discover-bar .btn {
+  height: 34px;
+}
+
 .discover-status {
   margin-inline-start: auto;
   white-space: nowrap;

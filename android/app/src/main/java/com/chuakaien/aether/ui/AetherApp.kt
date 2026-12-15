@@ -997,6 +997,8 @@ private fun LocalSearchBar(
                     "Filter $scopeLabel ($count stations)...",
                     color = AetherColors.Muted,
                     fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
             leadingIcon = {
@@ -1046,15 +1048,25 @@ private fun DiscoverControlsBar(
                 onValueChange = onQueryChange,
                 placeholder = {
                     Text(
-                        "Search global stations (Radio Browser)...",
+                        "Search global stations...",
                         color = AetherColors.Muted,
                         fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 leadingIcon = {
                     Icon(Icons.Rounded.Search, contentDescription = null, tint = AetherColors.Muted)
                 },
+                trailingIcon = {
+                    if (discover.query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Clear", tint = AetherColors.Muted)
+                        }
+                    }
+                },
                 singleLine = true,
+                maxLines = 1,
                 shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
@@ -1079,9 +1091,15 @@ private fun DiscoverControlsBar(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Accent),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(52.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                modifier = Modifier.height(56.dp),
             ) {
-                Text("Search", fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "Search",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
 
