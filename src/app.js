@@ -275,7 +275,7 @@ function renderStations() {
             ${
               isExplore
                 ? `<button class="mini-action save-btn ${isSaved ? "saved-on" : ""}" data-save="${escapeHtml(st.id)}" title="${
-                    isSaved ? "Saved in My Stations" : "Save to My Stations"
+                    isSaved ? "Saved in Favorites & Library" : "Save & Add to Favorites"
                   }" ${isSaved ? "disabled" : ""}>${isSaved ? "✓" : "+"}</button>`
                 : `<button class="mini-action fav-btn ${isFav ? "fav-on" : ""}" data-fav="${escapeHtml(st.id)}" title="${
                     isFav ? "Remove Favorite" : "Add Favorite"

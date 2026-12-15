@@ -320,6 +320,9 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             genre = genre,
             format = format,
         )
+        if (added.id !in repository.favorites.value) {
+            repository.toggleFavorite(added.id)
+        }
         playStation(added)
     }
 

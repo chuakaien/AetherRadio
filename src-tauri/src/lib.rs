@@ -705,6 +705,7 @@ fn add_custom_station(
     mut station: Station,
 ) -> Vec<Station> {
     station.custom = true;
+    let added_id = station.id.clone();
     let mut custom = load_custom_stations(&app);
     if let Some(existing) = custom.iter_mut().find(|s| s.id == station.id) {
         *existing = station;
@@ -714,11 +715,21 @@ fn add_custom_station(
     save_custom_stations(&app, &custom);
 
     let all = load_all_stations(&app);
-    {
+    let favs_updated = {
         let mut guard = state.inner.lock().unwrap();
         guard.stations = all.clone();
-    }
+        if !guard.favorites.iter().any(|id| id == &added_id) {
+            guard.favorites.push(added_id);
+            save_favorites(&app, &guard.favorites);
+            Some(guard.favorites.clone())
+        } else {
+            None
+        }
+    };
     let _ = app.emit("stations-updated", &all);
+    if let Some(favs) = favs_updated {
+        let _ = app.emit("favorites-updated", &favs);
+    }
     all
 }
 
@@ -733,11 +744,22 @@ fn remove_custom_station(
     save_custom_stations(&app, &custom);
 
     let all = load_all_stations(&app);
-    {
+    let favs_updated = {
         let mut guard = state.inner.lock().unwrap();
         guard.stations = all.clone();
-    }
+        let before = guard.favorites.len();
+        guard.favorites.retain(|id| id != &station_id);
+        if guard.favorites.len() != before {
+            save_favorites(&app, &guard.favorites);
+            Some(guard.favorites.clone())
+        } else {
+            None
+        }
+    };
     let _ = app.emit("stations-updated", &all);
+    if let Some(favs) = favs_updated {
+        let _ = app.emit("favorites-updated", &favs);
+    }
     all
 }
 
