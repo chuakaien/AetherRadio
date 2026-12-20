@@ -1,6 +1,7 @@
 package com.chuakaien.aether.player
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -20,7 +21,10 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
@@ -60,6 +64,7 @@ class RadioPlaybackService : MediaLibraryService() {
     private lateinit var overlayController: FloatingOverlayController
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var carPlayer: CarRadioPlayer
+    private lateinit var loudnessLeveler: LoudnessLevelerAudioProcessor
     private var mediaLibrarySession: MediaLibrarySession? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -124,13 +129,35 @@ class RadioPlaybackService : MediaLibraryService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        exoPlayer = ExoPlayer.Builder(this)
+        loudnessLeveler = LoudnessLevelerAudioProcessor(
+            enabled = repository.settings.value.autoVolumeLeveler,
+        )
+
+        val renderersFactory = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(loudnessLeveler))
+                    .build()
+            }
+        }
+
+        exoPlayer = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+
+        serviceScope.launch {
+            repository.settings.collect { settings ->
+                loudnessLeveler.enabled = settings.autoVolumeLeveler
+            }
+        }
 
         exoPlayer.repeatMode = Player.REPEAT_MODE_ALL
 
@@ -406,6 +433,7 @@ class RadioPlaybackService : MediaLibraryService() {
             artworkJob?.cancel()
             lastArtworkTrack = null
             resetTelemetryWindow()
+            loudnessLeveler.resetGain()
             val station = mediaItem?.let { stationFromMediaItem(it) }
             carPlayer.updateStationContext(station, null, null)
             if (station != null) {

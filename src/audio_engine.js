@@ -10,6 +10,124 @@
   let lastReportedStatus = "";
   let lastReportedBitrate = null;
 
+  // Web Audio Auto Volume Leveler (feed-forward RMS AGC + soft safety limiter)
+  let audioCtx = null;
+  let mediaSourceNode = null;
+  let rawAnalyser = null;
+  let agcGainNode = null;
+  let compressorNode = null;
+  let outputGainNode = null;
+  let analyserBuf = null;
+  let agcTimer = null;
+  let autoLevelEnabled = true;
+  let currentAgcGain = 1.0;
+  let desiredUserVolume = 0.8;
+  let desiredUserMuted = false;
+
+  const AGC_TARGET_RMS = 0.1585; // -16 dBFS target loudness
+  const AGC_SILENCE_GATE = 0.004; // -48 dBFS noise gate (prevents hiss pumping)
+  const AGC_MIN_GAIN = 0.45; // -7 dB gentle cut on very hot stations
+  const AGC_MAX_GAIN = 4.0; // +12 dB boost on quiet stations
+
+  function ensureWebAudioGraph() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return true;
+    }
+    const AudioCtxCtor = global.AudioContext || global.webkitAudioContext;
+    if (!AudioCtxCtor || !audioEl) return false;
+    try {
+      audioCtx = new AudioCtxCtor();
+      mediaSourceNode = audioCtx.createMediaElementSource(audioEl);
+
+      // Measure raw input loudness BEFORE AGC gain so volume slider & AGC never fight
+      rawAnalyser = audioCtx.createAnalyser();
+      rawAnalyser.fftSize = 2048;
+      analyserBuf = new Float32Array(rawAnalyser.fftSize);
+
+      agcGainNode = audioCtx.createGain();
+      agcGainNode.gain.value = 1.0;
+
+      // Broadcast safety limiter so boosted quiet streams never clip on peaks
+      compressorNode = audioCtx.createDynamicsCompressor();
+      compressorNode.threshold.value = -6;
+      compressorNode.knee.value = 12;
+      compressorNode.ratio.value = 8;
+      compressorNode.attack.value = 0.003;
+      compressorNode.release.value = 0.12;
+
+      outputGainNode = audioCtx.createGain();
+      outputGainNode.gain.value = desiredUserMuted ? 0 : desiredUserVolume;
+
+      mediaSourceNode.connect(rawAnalyser);
+      rawAnalyser.connect(agcGainNode);
+      agcGainNode.connect(compressorNode);
+      compressorNode.connect(outputGainNode);
+      outputGainNode.connect(audioCtx.destination);
+
+      // Keep <audio> unattenuated so rawAnalyser sees true stream loudness; outputGainNode controls user volume
+      audioEl.volume = 1.0;
+      audioEl.muted = false;
+
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      startAgcLoop();
+      return true;
+    } catch (_) {
+      audioCtx = null;
+      return false;
+    }
+  }
+
+  function resetAgcGain() {
+    currentAgcGain = 1.0;
+    if (audioCtx && agcGainNode) {
+      const now = audioCtx.currentTime;
+      agcGainNode.gain.cancelScheduledValues(now);
+      agcGainNode.gain.setValueAtTime(1.0, now);
+    }
+  }
+
+  function applyAutoLevelSetting(enabled) {
+    autoLevelEnabled = Boolean(enabled);
+    if (!autoLevelEnabled) {
+      currentAgcGain = 1.0;
+      if (audioCtx && agcGainNode) {
+        agcGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.08);
+      }
+    }
+  }
+
+  function startAgcLoop() {
+    if (agcTimer) return;
+    agcTimer = setInterval(() => {
+      if (!audioCtx || !rawAnalyser || !agcGainNode || !analyserBuf || !audioEl) return;
+      if (!autoLevelEnabled || audioEl.paused || activeSessionId === 0) return;
+      if (audioCtx.state === "suspended") return;
+
+      rawAnalyser.getFloatTimeDomainData(analyserBuf);
+      let sumSq = 0;
+      for (let i = 0; i < analyserBuf.length; i++) {
+        const s = analyserBuf[i];
+        sumSq += s * s;
+      }
+      const rms = Math.sqrt(sumSq / analyserBuf.length);
+      if (!Number.isFinite(rms) || rms < AGC_SILENCE_GATE) {
+        // Hold current gain through quiet gaps / speech pauses so noise floor never pumps
+        return;
+      }
+
+      const targetGain = Math.max(AGC_MIN_GAIN, Math.min(AGC_MAX_GAIN, AGC_TARGET_RMS / rms));
+      // Fast attack when pulling down loud signals; smooth release when lifting quiet channels
+      const alpha = targetGain < currentAgcGain ? 0.35 : 0.09;
+      currentAgcGain += (targetGain - currentAgcGain) * alpha;
+      agcGainNode.gain.setTargetAtTime(currentAgcGain, audioCtx.currentTime, 0.08);
+    }, 120);
+  }
+
   function ensureAudioElement() {
     if (audioEl) return audioEl;
     audioEl = document.createElement("audio");
@@ -299,8 +417,20 @@
   function applyVolume(volume, muted) {
     const el = ensureAudioElement();
     const v = Math.max(0, Math.min(100, Number(volume) || 0));
-    el.volume = v / 100;
-    el.muted = Boolean(muted);
+    desiredUserVolume = v / 100;
+    desiredUserMuted = Boolean(muted);
+    if (audioCtx && outputGainNode) {
+      el.volume = 1.0;
+      el.muted = false;
+      outputGainNode.gain.setTargetAtTime(
+        desiredUserMuted ? 0 : desiredUserVolume,
+        audioCtx.currentTime,
+        0.02
+      );
+    } else {
+      el.volume = desiredUserVolume;
+      el.muted = desiredUserMuted;
+    }
   }
 
   function handleCommand(cmd) {
@@ -314,6 +444,12 @@
         recoverAttempts = 0;
         lastReportedStatus = "buffering";
         lastReportedBitrate = null;
+        ensureAudioElement();
+        ensureWebAudioGraph();
+        if (typeof cmd.auto_level === "boolean") {
+          autoLevelEnabled = cmd.auto_level;
+        }
+        resetAgcGain();
         applyVolume(cmd.volume, cmd.muted);
         if (cmd.is_hls && global.Hls && global.Hls.isSupported()) {
           startHls(cmd.session_id, cmd.proxy_url);
@@ -339,6 +475,10 @@
       }
       case "volume": {
         applyVolume(cmd.volume, cmd.muted);
+        break;
+      }
+      case "auto_level": {
+        applyAutoLevelSetting(cmd.enabled);
         break;
       }
     }

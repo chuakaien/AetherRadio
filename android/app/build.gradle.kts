@@ -21,8 +21,8 @@ android {
         applicationId = "com.chuakaien.aether"
         minSdk = 26
         targetSdk = 35
-        versionCode = 803
-        versionName = "0.8.3"
+        versionCode = 900
+        versionName = "0.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

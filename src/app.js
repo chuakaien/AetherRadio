@@ -385,6 +385,9 @@ async function init() {
     state.favorites = new Set(Array.isArray(boot?.favorites) ? boot.favorites : []);
     state.player = boot.player;
     el("widgetOnMinToggle").checked = Boolean(boot?.settings?.widget_on_minimize);
+    if (el("autoLevelToggle")) {
+      el("autoLevelToggle").checked = boot?.settings?.auto_level !== false;
+    }
 
     renderNowPlaying();
     renderStations();
@@ -471,6 +474,10 @@ async function init() {
 
   el("widgetOnMinToggle").addEventListener("change", (e) => {
     invoke("update_settings", { widgetOnMinimize: e.target.checked });
+  });
+
+  el("autoLevelToggle")?.addEventListener("change", (e) => {
+    invoke("update_settings", { autoLevel: e.target.checked });
   });
 
   // Add Station Modal

@@ -26,6 +26,10 @@ struct StationsFile {
     stations: Vec<Station>,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserSettings {
     pub volume: i32,
@@ -36,6 +40,8 @@ pub struct UserSettings {
     pub widget_x: Option<i32>,
     #[serde(default)]
     pub widget_y: Option<i32>,
+    #[serde(default = "default_true")]
+    pub auto_level: bool,
 }
 
 impl Default for UserSettings {
@@ -47,6 +53,7 @@ impl Default for UserSettings {
             last_station_id: None,
             widget_x: None,
             widget_y: None,
+            auto_level: true,
         }
     }
 }

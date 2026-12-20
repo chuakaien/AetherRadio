@@ -51,9 +51,9 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Aether-v0.8.3-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Aether-v0.8.3-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `Aether-v0.8.3-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `Aether-v0.9.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Aether-v0.9.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `Aether-v0.9.0-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
 
 > **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify Aether.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/Aether.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 
@@ -66,6 +66,7 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 | **Curated Catalog** | 108 live-verified stations auto-synced from `stations.json` + **Top 40** tab (22 global CHR stations) | Identical 108-station catalog + **Top 40** tab + quality-tier sorting (`HD` / `High` / `Std` / `Low`) |
 | **Global Discovery** | Search **45,000+ stations** via Radio Browser with country filters & one-tap save | Search **45,000+ stations** via Radio Browser with country filters & one-tap save |
 | **Audio Engine** | **Media3 ExoPlayer** + HLS + OkHttp *(fully self-contained)* with live `KB/s` telemetry | Built-in **WebView Audio + `hls.js`** *(with native macOS HLS fallback)* + Rust stream proxy *(fully self-contained)* with live `KB/s` & `kbps` telemetry |
+| **Auto Volume Leveler** | Real-time ExoPlayer PCM loudness leveler + soft peak limiter *(works on phones, car head units, Bluetooth & Android Auto)*; ON by default, toggle in **⚙ Settings** | Web Audio feed-forward AGC + soft safety limiter *(up to +12 dB boost on quiet channels, zero clipping)*; ON by default, toggle via **Auto level** |
 | **Interface** | Landscape **Car Split Dashboard**, draggable **Floating Mini-Player** over Google Maps/Waze, adaptive phone UI, **Android Auto** browse tree | High-contrast dark UI, transparent floating always-on-top mini widget, Windows tray / macOS menu bar quick-tune |
 | **Clean Metadata & Art** | ICY / ID3 / HLS `Now Playing` cleaning + automatic high-res album art across Car UI, notifications & Android Auto *(RAM-only, zero disk cache)* | ICY & HLS ID3 `Now Playing` cleaning + automatic high-res album art in the main deck, mini widget & OS media controls *(RAM-only, zero disk cache)* |
 | **Ergonomics** | Auto-resume on launch, steering-wheel Next/Prev station zapping, Waze/Maps audio ducking, tunnel auto-reconnect, keep-screen-awake toggle | Tray / menu bar controls, macOS Dock reopen, minimize-to-mini-widget option, single-instance protection |
@@ -143,7 +144,7 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 | [**macOS Guide**](docs/MACOS.md) | Universal `.dmg` installation, Gatekeeper first-launch note, menu bar & Dock behavior |
 | [**Android Car & Auto Guide**](docs/ANDROID_CAR.md) | Sideloading on car head units, Android Auto developer setup, steering-wheel controls & car settings |
 | [**Build & Architecture**](docs/BUILDING.md) | Repository layout, toolchain prerequisites, signing, and build commands |
-| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.8.3` back to `v0.1.0` |
+| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.9.0` back to `v0.1.0` |
 
 ---
 

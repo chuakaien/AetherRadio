@@ -207,6 +207,7 @@ fun AetherApp(
     if (showSettingsDialog) {
         CarSettingsDialog(
             autoResume = state.settings.autoResumeOnOpen,
+            autoVolumeLeveler = state.settings.autoVolumeLeveler,
             keepScreenOn = state.settings.keepScreenOn,
             autoOverlayOnLeave = state.settings.autoOverlayOnLeave,
             hasOverlayPermission = Settings.canDrawOverlays(context),
@@ -214,6 +215,7 @@ fun AetherApp(
             top40Count = state.top40Count,
             updateState = updateState,
             onToggleAutoResume = viewModel::setAutoResume,
+            onToggleAutoVolumeLeveler = viewModel::setAutoVolumeLeveler,
             onToggleKeepScreenOn = viewModel::setKeepScreenOn,
             onToggleAutoOverlay = { enabled ->
                 viewModel.setAutoOverlayOnLeave(enabled)
@@ -1711,6 +1713,7 @@ private fun UpdateAvailableBanner(
 @Composable
 private fun CarSettingsDialog(
     autoResume: Boolean,
+    autoVolumeLeveler: Boolean,
     keepScreenOn: Boolean,
     autoOverlayOnLeave: Boolean,
     hasOverlayPermission: Boolean,
@@ -1718,6 +1721,7 @@ private fun CarSettingsDialog(
     top40Count: Int,
     updateState: UpdateUiState,
     onToggleAutoResume: (Boolean) -> Unit,
+    onToggleAutoVolumeLeveler: (Boolean) -> Unit,
     onToggleKeepScreenOn: (Boolean) -> Unit,
     onToggleAutoOverlay: (Boolean) -> Unit,
     onLaunchFloatingPlayer: () -> Unit,
@@ -1755,6 +1759,28 @@ private fun CarSettingsDialog(
                     Switch(
                         checked = autoResume,
                         onCheckedChange = onToggleAutoResume,
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AetherColors.Accent),
+                    )
+                }
+
+                HorizontalDivider(color = AetherColors.Border)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Auto volume leveler", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(
+                            "Automatically boosts quiet stations (+12 dB) and balances volume across channels.",
+                            color = AetherColors.Muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Switch(
+                        checked = autoVolumeLeveler,
+                        onCheckedChange = onToggleAutoVolumeLeveler,
                         colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AetherColors.Accent),
                     )
                 }

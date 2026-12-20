@@ -1,12 +1,12 @@
 # macOS Guide
 
-**Aether** ships as a native **Universal macOS app** (`Aether-v0.8.3-macos-universal.dmg`) that runs natively at full speed on both **Apple Silicon (M1 / M2 / M3 / M4)** and **Intel Macs** running **macOS 11 Big Sur or later**. No VLC or external audio frameworks are required.
+**Aether** ships as a native **Universal macOS app** (`Aether-v0.9.0-macos-universal.dmg`) that runs natively at full speed on both **Apple Silicon (M1 / M2 / M3 / M4)** and **Intel Macs** running **macOS 11 Big Sur or later**. No VLC or external audio frameworks are required.
 
 ---
 
 ## Installation
 
-1. Download **`Aether-v0.8.3-macos-universal.dmg`** from [**GitHub Releases**](https://github.com/chuakaien/aether/releases/latest).
+1. Download **`Aether-v0.9.0-macos-universal.dmg`** from [**GitHub Releases**](https://github.com/chuakaien/aether/releases/latest).
 2. Double-click the `.dmg` and drag **Aether.app** into your **Applications** folder.
 3. Launch **Aether** from Applications or Spotlight.
 
@@ -28,6 +28,7 @@ Because open-source community builds are ad-hoc signed rather than notarized wit
 | --- | --- |
 | **Universal Binary** | Single `.app` contains native `arm64` (Apple Silicon) and `x86_64` (Intel) slices. |
 | **Built-In Audio Engine** | Uses macOS `WKWebView` + `hls.js` (with automatic native AVFoundation HLS fallback) backed by Aether's localhost Rust stream proxy. Zero third-party dependencies. |
+| **Auto Volume Leveler** | Real-time Web Audio loudness normalizer + soft safety limiter automatically balances quiet and loud radio streams to a consistent volume (ON by default; toggle via **Auto level** in the top bar). |
 | **Floating Mini Widget** | Defaults to **top-right** (just below the macOS menu bar, clear of the bottom Dock) and automatically remembers wherever you drag it across launches. Use **Reset Widget Position** in the menu bar to snap it back anytime. |
 | **Menu Bar Quick-Tune** | Left-click the Aether icon in the macOS menu bar for **Open Aether**, **Toggle Now Playing Widget**, **Reset Widget Position**, **Play / Pause**, **Stop**, **Quick Tune**, and **Quit Aether**. |
 | **Dock & Background Playback** | Closing the main window while a station is playing keeps audio streaming in the background (and opens the floating Mini Widget if *Widget on minimize* is enabled). Click the **Aether icon in the Dock** anytime to bring the main window back. |

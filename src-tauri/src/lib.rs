@@ -56,6 +56,7 @@ enum AudioCommand {
         is_hls: bool,
         volume: i32,
         muted: bool,
+        auto_level: bool,
     },
     Pause {
         session_id: u64,
@@ -66,11 +67,15 @@ enum AudioCommand {
         is_hls: bool,
         volume: i32,
         muted: bool,
+        auto_level: bool,
     },
     Stop,
     Volume {
         volume: i32,
         muted: bool,
+    },
+    AutoLevel {
+        enabled: bool,
     },
 }
 
@@ -170,7 +175,7 @@ async fn start_station_playback(
     state: &AppState,
     station: Station,
 ) -> Result<PlayerSnapshot, String> {
-    let (volume, muted, session_id) = {
+    let (volume, muted, auto_level, session_id) = {
         let mut w = state.watcher.lock().await;
         let sid = w.cancel();
 
@@ -186,7 +191,12 @@ async fn start_station_playback(
         guard.session_id = sid;
         guard.settings.last_station_id = Some(station.id.clone());
         save_settings(app, &guard.settings);
-        (guard.settings.volume, guard.settings.muted, sid)
+        (
+            guard.settings.volume,
+            guard.settings.muted,
+            guard.settings.auto_level,
+            sid,
+        )
     };
 
     state.proxy.telemetry.reset_session(session_id);
@@ -201,6 +211,7 @@ async fn start_station_playback(
             is_hls,
             volume,
             muted,
+            auto_level,
         },
     );
 
@@ -454,7 +465,7 @@ async fn toggle_play_pause(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<PlayerSnapshot, String> {
-    let (status, station, last_id, sid, volume, muted) = {
+    let (status, station, last_id, sid, volume, muted, auto_level) = {
         let guard = state.inner.lock().unwrap();
         (
             guard.status.clone(),
@@ -463,6 +474,7 @@ async fn toggle_play_pause(
             guard.session_id,
             guard.settings.volume,
             guard.settings.muted,
+            guard.settings.auto_level,
         )
     };
 
@@ -497,6 +509,7 @@ async fn toggle_play_pause(
                         is_hls: is_hls_url(&st.url),
                         volume,
                         muted,
+                        auto_level,
                     },
                 );
                 emit_player_state(&app, &state);
@@ -767,12 +780,26 @@ fn remove_custom_station(
 fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    widget_on_minimize: bool,
+    widget_on_minimize: Option<bool>,
+    auto_level: Option<bool>,
 ) -> UserSettings {
-    let mut guard = state.inner.lock().unwrap();
-    guard.settings.widget_on_minimize = widget_on_minimize;
-    save_settings(&app, &guard.settings);
-    guard.settings.clone()
+    let mut emit_level: Option<bool> = None;
+    let updated = {
+        let mut guard = state.inner.lock().unwrap();
+        if let Some(w) = widget_on_minimize {
+            guard.settings.widget_on_minimize = w;
+        }
+        if let Some(al) = auto_level {
+            guard.settings.auto_level = al;
+            emit_level = Some(al);
+        }
+        save_settings(&app, &guard.settings);
+        guard.settings.clone()
+    };
+    if let Some(enabled) = emit_level {
+        emit_audio_cmd(&app, AudioCommand::AutoLevel { enabled });
+    }
+    updated
 }
 
 #[tauri::command]
@@ -1203,5 +1230,6 @@ mod tests {
         assert_eq!(parsed.volume, 75);
         assert_eq!(parsed.widget_x, None);
         assert_eq!(parsed.widget_y, None);
+        assert!(parsed.auto_level);
     }
 }

@@ -334,6 +334,10 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         repository.updateSettings { it.copy(autoResumeOnOpen = enabled) }
     }
 
+    fun setAutoVolumeLeveler(enabled: Boolean) {
+        repository.updateSettings { it.copy(autoVolumeLeveler = enabled) }
+    }
+
     fun setKeepScreenOn(enabled: Boolean) {
         repository.updateSettings { it.copy(keepScreenOn = enabled) }
     }
