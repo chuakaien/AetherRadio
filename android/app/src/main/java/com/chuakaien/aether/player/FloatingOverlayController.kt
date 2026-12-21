@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -16,6 +17,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -28,6 +30,8 @@ import com.chuakaien.aether.R
 import com.chuakaien.aether.data.Station
 import com.chuakaien.aether.data.StationRepository
 import com.chuakaien.aether.data.StationScope
+import com.chuakaien.aether.ui.ArtworkFrameStyle
+import com.chuakaien.aether.ui.ArtworkFraming
 import java.util.Locale
 import kotlin.math.abs
 
@@ -180,28 +184,56 @@ class FloatingOverlayController(
             speedContainer?.visibility = View.GONE
         }
 
-        // Sharp square album art or full-bleed square station logo (fit only if non-square)
+        // Sharp square album art or smart-framed station logo
         val bmp = state.displayArtworkBitmap
         val isLogo = state.isStationLogoFallback
         artView?.apply {
             if (bmp != null) {
-                val ratio = if (bmp.width > 0 && bmp.height > 0) {
-                    maxOf(bmp.width.toFloat() / bmp.height.toFloat(), bmp.height.toFloat() / bmp.width.toFloat())
-                } else {
-                    1f
-                }
-                val needsFit = isLogo && ratio > 1.15f
+                val style = ArtworkFraming.classify(bmp, isLogo)
                 setImageBitmap(bmp)
-                scaleType = if (needsFit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-                val p = if (needsFit) dp(3) else 0
-                setPadding(p, p, p, p)
                 imageTintList = null
-                background = roundedRect(COLOR_SURFACE, COLOR_BORDER, dp(1), 0f)
+                when (style) {
+                    ArtworkFrameStyle.FULL_BLEED_SQUARE -> {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setPadding(0, 0, 0, 0)
+                        clipToOutline = false
+                        outlineProvider = ViewOutlineProvider.BACKGROUND
+                        background = roundedRect(COLOR_SURFACE, COLOR_BORDER, dp(1), 0f)
+                    }
+                    ArtworkFrameStyle.SQUIRCLE_CLIP -> {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setPadding(0, 0, 0, 0)
+                        outlineProvider = object : ViewOutlineProvider() {
+                            override fun getOutline(view: View, outline: Outline) {
+                                outline.setRoundRect(0, 0, view.width, view.height, view.width * 0.22f)
+                            }
+                        }
+                        clipToOutline = true
+                        background = null
+                    }
+                    ArtworkFrameStyle.TRANSPARENT_FLOAT -> {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setPadding(0, 0, 0, 0)
+                        clipToOutline = false
+                        outlineProvider = ViewOutlineProvider.BACKGROUND
+                        background = null
+                    }
+                    ArtworkFrameStyle.FITTED_BANNER -> {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        val p = dp(3)
+                        setPadding(p, p, p, p)
+                        clipToOutline = false
+                        outlineProvider = ViewOutlineProvider.BACKGROUND
+                        background = roundedRect(COLOR_SURFACE, COLOR_BORDER, dp(1), dp(8).toFloat())
+                    }
+                }
             } else {
                 setImageResource(R.drawable.ic_radio_notification)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 val p = dp(14)
                 setPadding(p, p, p, p)
+                clipToOutline = false
+                outlineProvider = ViewOutlineProvider.BACKGROUND
                 imageTintList = ColorStateList.valueOf(COLOR_ACCENT_TEXT)
                 background = roundedRect(COLOR_ACCENT_SOFT, COLOR_ACCENT_BORDER, dp(1), 0f)
             }

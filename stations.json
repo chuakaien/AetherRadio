@@ -132,7 +132,7 @@
       "format": "MP3 96k",
       "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/KISS_92_SC",
       "top40": true,
-      "logo": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://kiss92.sg&size=256"
+      "logo": "https://static.awedio.sg/default/kiss92-icon-dark-500x500.png"
     },
     {
       "id": "one-fm-913",
@@ -143,7 +143,7 @@
       "genre": "Rock / Classic Hits",
       "format": "AAC+ 64k",
       "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/ONE_FM_913AAC.aac",
-      "logo": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://onefm.sg&size=256"
+      "logo": "https://static.awedio.sg/default/onefm-icon-dark-500x500.png"
     },
     {
       "id": "money-fm-893",
@@ -154,7 +154,7 @@
       "genre": "Business / News",
       "format": "AAC+ 64k",
       "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/MONEY_893AAC.aac",
-      "logo": "https://static.moneyfm893.sg/uploads/sites/3/2017/12/ABOUT_US_Station_893-768x432.png"
+      "logo": "https://static.awedio.sg/default/moneyfm-icon-dark-500x500.png"
     },
     {
       "id": "ufm-1003",
@@ -165,7 +165,7 @@
       "genre": "C-Pop / Hits",
       "format": "AAC+ 64k",
       "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003AAC.aac",
-      "logo": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://ufm1003.sg&size=256"
+      "logo": "https://static.awedio.sg/default/ufm-icon-dark-500x500.png"
     },
     {
       "id": "hao-963",
@@ -176,7 +176,7 @@
       "genre": "Classic Mandopop",
       "format": "AAC+ 64k",
       "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/HAO_963AAC.aac",
-      "logo": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://963haofm.sg&size=256"
+      "logo": "https://static.awedio.sg/default/haofm-icon-dark-500x500.png"
     },
     {
       "id": "jia-883",
@@ -186,8 +186,7 @@
       "language": "Mandarin / English",
       "genre": "Bilingual Pop",
       "format": "AAC+ 96k",
-      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIAAAC.aac",
-      "logo": "https://www.kakee.sg/images/camokakislibraries/kakee-reskin/img-kakee-logo.png"
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIAAAC.aac"
     },
     {
       "id": "jia-883-cantopop",
@@ -197,8 +196,7 @@
       "language": "Cantonese",
       "genre": "Cantopop Classics",
       "format": "MP3 96k",
-      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/HARRYS_S02.mp3",
-      "logo": "https://www.kakee.sg/images/camokakislibraries/kakee-reskin/img-kakee-logo.png"
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/HARRYS_S02.mp3"
     },
     {
       "id": "power-98-love",
@@ -307,7 +305,7 @@
       "format": "HLS AAC+ 24k",
       "url": "https://stream.rcs.revma.com/488kt4sbv4uvv/hls.m3u8",
       "top40": true,
-      "logo": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://hitz.fm&size=256"
+      "logo": "https://media2.fishtank.my/stations/hitz/2025/hitz_square_updated.png"
     },
     {
       "id": "mix-my",
@@ -469,8 +467,7 @@
       "language": "Mandarin",
       "genre": "News / World Affairs",
       "format": "HLS AAC 256k",
-      "url": "http://sk.cri.cn/905.m3u8",
-      "logo": "https://so1.360tres.com/t01e381511769be809c.jpg"
+      "url": "http://sk.cri.cn/905.m3u8"
     },
     {
       "id": "cri-hyhq",
@@ -480,8 +477,7 @@
       "language": "Mandarin",
       "genre": "News / Culture / Talk",
       "format": "HLS AAC 256k",
-      "url": "http://sk.cri.cn/hyhq.m3u8",
-      "logo": "https://so1.360tres.com/t01e381511769be809c.jpg"
+      "url": "http://sk.cri.cn/hyhq.m3u8"
     },
     {
       "id": "cri-hxfh",
@@ -491,8 +487,7 @@
       "language": "Mandarin",
       "genre": "Culture / Music / Talk",
       "format": "HLS AAC 256k",
-      "url": "http://sk.cri.cn/hxfh.m3u8",
-      "logo": "https://so1.360tres.com/t01e381511769be809c.jpg"
+      "url": "http://sk.cri.cn/hxfh.m3u8"
     },
     {
       "id": "fm891-cn",
@@ -768,8 +763,7 @@
       "language": "Korean",
       "genre": "News / Talk",
       "format": "HLS AAC 108k",
-      "url": "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8",
-      "logo": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://www.ytn.co.kr&size=256"
+      "url": "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8"
     },
     {
       "id": "kiis-1011",
@@ -781,7 +775,7 @@
       "format": "AAC+ 48k",
       "url": "https://ais-arn.streamguys1.com/au_001_icy",
       "top40": true,
-      "logo": "https://www.kiis1011.com.au/wp-content/themes/arn/assets/favicons/favicon_kiis1011/apple-touch-icon.png"
+      "logo": "https://i.iheart.com/v3/re/assets/images/3c268c71-295d-47d8-8015-5eb0c766295c.png"
     },
     {
       "id": "nova-100",
@@ -1043,7 +1037,7 @@
       "format": "HLS AAC 320k",
       "url": "https://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio%3d320000.norewind.m3u8",
       "top40": true,
-      "logo": "https://cdn-profiles.tunein.com/s347239/images/logod.png"
+      "logo": "https://cdn-profiles.tunein.com/s24939/images/logod.png"
     },
     {
       "id": "bbc-radio-2",
@@ -1054,7 +1048,7 @@
       "genre": "Adult Contemporary / Hits",
       "format": "HLS AAC 320k",
       "url": "https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d320000.norewind.m3u8",
-      "logo": "https://cdn-radiotime-logos.tunein.com/s24940q.png"
+      "logo": "https://cdn-profiles.tunein.com/s24940/images/logod.png"
     },
     {
       "id": "bbc-radio-4",
@@ -1065,7 +1059,7 @@
       "genre": "News / Documentary",
       "format": "HLS AAC 96k",
       "url": "https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d96000.norewind.m3u8",
-      "logo": "https://cdn-radiotime-logos.tunein.com/s6839q.png"
+      "logo": "https://cdn-profiles.tunein.com/s25419/images/logod.png"
     },
     {
       "id": "bbc-6music",
@@ -1076,7 +1070,7 @@
       "genre": "Alternative / Indie",
       "format": "HLS AAC 320k",
       "url": "http://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio%3d320000.norewind.m3u8",
-      "logo": "https://cdn-radiotime-logos.tunein.com/s44491q.png"
+      "logo": "https://cdn-profiles.tunein.com/s44491/images/logod.png"
     },
     {
       "id": "capital-uk",
@@ -1100,7 +1094,7 @@
       "format": "MP3 128k",
       "url": "https://media-ssl.musicradio.com/CapitalDanceMP3",
       "top40": true,
-      "logo": "https://www.capitaldance.com/assets_v4r/capitaldance/img/favicon-196x196.png"
+      "logo": "https://www.globalplayer.com/assets/track-placeholders/capitaldance.jpg"
     },
     {
       "id": "capital-xtra",
@@ -1168,7 +1162,7 @@
       "genre": "News / Music",
       "format": "MP3 128k",
       "url": "http://direct.franceinter.fr/live/franceinter-midfi.mp3",
-      "logo": "https://www.radiofrance.fr/s3/cruiser-production-eu3/2024/06/2eb99120-ff28-414d-a805-c354c3967edf/300x300_sc_fi-webradio-c3b2.jpg"
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/France_Inter_logo_2021.svg/500px-France_Inter_logo_2021.svg.png"
     },
     {
       "id": "nrj-hits",

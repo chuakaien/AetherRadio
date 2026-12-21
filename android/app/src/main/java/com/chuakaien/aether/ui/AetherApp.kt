@@ -1904,92 +1904,104 @@ private fun EqualizerBadge(
     )
 
     if (artwork != null) {
-        val ratio = if (artwork.width > 0 && artwork.height > 0) {
-            maxOf(
-                artwork.width.toFloat() / artwork.height.toFloat(),
-                artwork.height.toFloat() / artwork.width.toFloat(),
-            )
-        } else {
-            1f
-        }
-        val isSquare = ratio <= 1.15f
-        val hasTransparentCorners = isStationLogo && remember(artwork) {
-            if (artwork.isRecycled || artwork.width < 4 || artwork.height < 4) {
-                false
-            } else {
-                val w = artwork.width
-                val h = artwork.height
-                val corners = intArrayOf(
-                    artwork.getPixel(1, 1),
-                    artwork.getPixel(w - 2, 1),
-                    artwork.getPixel(1, h - 2),
-                    artwork.getPixel(w - 2, h - 2),
-                )
-                corners.count { ((it ushr 24) and 0xFF) < 200 } >= 2
-            }
+        val frameStyle = remember(artwork, isStationLogo) {
+            ArtworkFraming.classify(artwork, isStationLogo)
         }
 
-        if (!isStationLogo || (isSquare && !hasTransparentCorners)) {
-            // Track album art or full-bleed square station logo: clean sharp square, zero outer box
-            Surface(
-                shape = RectangleShape,
-                color = AetherColors.Card,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-                shadowElevation = if (size >= 120.dp) 16.dp else 2.dp,
-                modifier = Modifier
-                    .size(size)
-                    .graphicsLayer {
-                        scaleX = artScale
-                        scaleY = artScale
-                    },
-            ) {
-                Image(
-                    bitmap = artwork.asImageBitmap(),
-                    contentDescription = if (isStationLogo) "Station logo" else "Album artwork",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        } else if (hasTransparentCorners) {
-            // Transparent floating logo: display logo cleanly over ambient canvas without a box
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(size)
-                    .graphicsLayer {
-                        scaleX = artScale
-                        scaleY = artScale
-                    },
-            ) {
-                Image(
-                    bitmap = artwork.asImageBitmap(),
-                    contentDescription = "Station logo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        } else {
-            // Non-square opaque banner logo: neatly fitted inside a subtle tile so nothing clips
-            Surface(
-                shape = RoundedCornerShape(cornerRadius),
-                color = Color.White.copy(alpha = 0.05f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-                shadowElevation = if (size >= 120.dp) 10.dp else 2.dp,
-                modifier = Modifier
-                    .size(size)
-                    .graphicsLayer {
-                        scaleX = artScale
-                        scaleY = artScale
-                    },
-            ) {
-                Image(
-                    bitmap = artwork.asImageBitmap(),
-                    contentDescription = "Station logo",
-                    contentScale = ContentScale.Fit,
+        when (frameStyle) {
+            ArtworkFrameStyle.FULL_BLEED_SQUARE -> {
+                // Track album art or full-bleed square station logo: clean sharp square, zero outer box
+                Surface(
+                    shape = RectangleShape,
+                    color = AetherColors.Card,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    shadowElevation = if (size >= 120.dp) 16.dp else 2.dp,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(size * 0.08f),
-                )
+                        .size(size)
+                        .graphicsLayer {
+                            scaleX = artScale
+                            scaleY = artScale
+                        },
+                ) {
+                    Image(
+                        bitmap = artwork.asImageBitmap(),
+                        contentDescription = if (isStationLogo) "Station logo" else "Album artwork",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            ArtworkFrameStyle.SQUIRCLE_CLIP -> {
+                // Rounded app icon baked onto white corners: clip cleanly to slice off white corner triangles
+                Surface(
+                    shape = RoundedCornerShape(size * 0.22f),
+                    color = Color.Transparent,
+                    shadowElevation = if (size >= 120.dp) 14.dp else 2.dp,
+                    modifier = Modifier
+                        .size(size)
+                        .graphicsLayer {
+                            scaleX = artScale
+                            scaleY = artScale
+                        },
+                ) {
+                    Image(
+                        bitmap = artwork.asImageBitmap(),
+                        contentDescription = "Station logo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = 1.04f
+                                scaleY = 1.04f
+                            },
+                    )
+                }
+            }
+
+            ArtworkFrameStyle.TRANSPARENT_FLOAT -> {
+                // Transparent floating logo: display logo cleanly over ambient canvas without a box
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(size)
+                        .graphicsLayer {
+                            scaleX = artScale
+                            scaleY = artScale
+                        },
+                ) {
+                    Image(
+                        bitmap = artwork.asImageBitmap(),
+                        contentDescription = "Station logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            ArtworkFrameStyle.FITTED_BANNER -> {
+                // Non-square opaque banner logo: neatly fitted inside a subtle tile so nothing clips
+                Surface(
+                    shape = RoundedCornerShape(cornerRadius),
+                    color = Color.White.copy(alpha = 0.05f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                    shadowElevation = if (size >= 120.dp) 10.dp else 2.dp,
+                    modifier = Modifier
+                        .size(size)
+                        .graphicsLayer {
+                            scaleX = artScale
+                            scaleY = artScale
+                        },
+                ) {
+                    Image(
+                        bitmap = artwork.asImageBitmap(),
+                        contentDescription = "Station logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(size * 0.08f),
+                    )
+                }
             }
         }
         return

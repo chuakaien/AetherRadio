@@ -57,9 +57,9 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/A
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `AetherRadio-v0.13.1-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `AetherRadio-v0.13.1-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `AetherRadio-v0.13.1-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `AetherRadio.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `AetherRadio-v0.13.2-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `AetherRadio-v0.13.2-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `AetherRadio-v0.13.2-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `AetherRadio.app` into Applications—no VLC required. See first-launch note below. |
 
 > **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify AetherRadio.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/AetherRadio.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 
