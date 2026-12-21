@@ -1,5 +1,6 @@
 package com.chuakaien.aether.data
 
+import com.chuakaien.aether.ui.NowPlayingFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -65,5 +66,28 @@ class StationRepositoryTest {
         val web = StationSource.parse("https://ice.customradio.example/live.mp3", "https://other-site.example")
         assertEquals(SourceKind.WEB, web.kind)
         assertEquals("ice.customradio.example", web.host)
+    }
+
+    @Test
+    fun formatsNowPlayingHeadlinesCleanly() {
+        val st = sampleStations[2] // KIIS 101.1, Melbourne, AU, Top 40 / Hits
+        val split = NowPlayingFormatter.format("Britney Spears - Everytime", st)
+        assertEquals("Everytime", split.primary)
+        assertEquals("Britney Spears · KIIS 101.1", split.secondary)
+
+        val emDash = NowPlayingFormatter.format("Eminem — The Real Slim Shady", st)
+        assertEquals("The Real Slim Shady", emDash.primary)
+        assertEquals("Eminem · KIIS 101.1", emDash.secondary)
+
+        val single = NowPlayingFormatter.format("Morning Show Live", st)
+        assertEquals("Morning Show Live", single.primary)
+        assertEquals("KIIS 101.1 · Melbourne, AU", single.secondary)
+
+        val stationOnly = NowPlayingFormatter.format(null, st)
+        assertEquals("KIIS 101.1", stationOnly.primary)
+        assertEquals("Melbourne, AU · Top 40 / Hits", stationOnly.secondary)
+
+        val empty = NowPlayingFormatter.format(null, null)
+        assertEquals("Pick a Station", empty.primary)
     }
 }

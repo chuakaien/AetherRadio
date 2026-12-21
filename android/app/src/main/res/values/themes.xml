@@ -2,10 +2,10 @@
 <resources>
     <style name="Theme.Aether" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg_dark</item>
-        <item name="android:statusBarColor">@color/bg_dark</item>
-        <item name="android:navigationBarColor">@color/bg_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <color name="bg_dark">#121212</color>
-    <color name="accent_red">#FA233B</color>
+    <color name="bg_dark">#0B0C0F</color>
+    <color name="accent_red">#38BDF8</color>
 </resources>

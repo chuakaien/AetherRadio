@@ -452,7 +452,7 @@ class FloatingOverlayController(
         val prevBtn = transportButton(R.drawable.ic_overlay_prev, dp(32), dp(17), 0x18FFFFFF, COLOR_TEXT, "Previous") {
             onSkipPrevious()
         }
-        val playBtn = transportButton(R.drawable.ic_overlay_play, dp(38), dp(21), COLOR_ACCENT, Color.WHITE, "Play or Pause") {
+        val playBtn = transportButton(R.drawable.ic_overlay_play, dp(38), dp(21), Color.WHITE, COLOR_ON_LIGHT, "Play or Pause") {
             onTogglePlayPause()
         }
         playPauseBtn = playBtn
@@ -804,18 +804,19 @@ class FloatingOverlayController(
     }
 
     companion object {
-        private const val COLOR_CARD_BG = 0xF21C1C1E.toInt()
-        private const val COLOR_SURFACE = 0xFF242426.toInt()
-        private const val COLOR_ACTIVE_CARD = 0xFF2A171B.toInt()
-        private const val COLOR_BORDER = 0x26FFFFFF
-        private const val COLOR_ACCENT = 0xFFFA233B.toInt()
-        private const val COLOR_ACCENT_SOFT = 0x2BFA233B
-        private const val COLOR_ACCENT_BORDER = 0x73FA233B
-        private const val COLOR_ACCENT_TEXT = 0xFFFF6978.toInt()
-        private const val COLOR_TEXT = 0xFFF5F5F7.toInt()
-        private const val COLOR_MUTED = 0xFFA1A1A6.toInt()
-        private const val COLOR_SUCCESS = 0xFF30D158.toInt()
-        private const val COLOR_WARNING = 0xFFFFB340.toInt()
-        private const val COLOR_DANGER = 0xFFFF453A.toInt()
+        private const val COLOR_CARD_BG = 0xF2111318.toInt()
+        private const val COLOR_SURFACE = 0xFF1A1D24.toInt()
+        private const val COLOR_ACTIVE_CARD = 0xFF15222C.toInt()
+        private const val COLOR_BORDER = 0x22FFFFFF
+        private const val COLOR_ACCENT = 0xFF38BDF8.toInt()
+        private const val COLOR_ACCENT_SOFT = 0x2438BDF8
+        private const val COLOR_ACCENT_BORDER = 0x6638BDF8
+        private const val COLOR_ACCENT_TEXT = 0xFF7DD3FC.toInt()
+        private const val COLOR_ON_LIGHT = 0xFF0B0C0F.toInt()
+        private const val COLOR_TEXT = 0xFFF8FAFC.toInt()
+        private const val COLOR_MUTED = 0xFF94A3B8.toInt()
+        private const val COLOR_SUCCESS = 0xFF34D399.toInt()
+        private const val COLOR_WARNING = 0xFFFBBF24.toInt()
+        private const val COLOR_DANGER = 0xFFF87171.toInt()
     }
 }

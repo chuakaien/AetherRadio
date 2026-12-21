@@ -6,40 +6,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object AetherColors {
-    val Bg = Color(0xFF121212)
-    val Elevated = Color(0xFF1C1C1E)
-    val Card = Color(0xFF1E1E20)
-    val CardHover = Color(0xFF28282B)
-    val ActiveCard = Color(0xFF2A171B)
-    val Border = Color(0x1EFFFFFF)
-    val BorderStrong = Color(0x33FFFFFF)
-    val Accent = Color(0xFFFA233B)
-    val AccentHover = Color(0xFFFF374C)
-    val AccentSoft = Color(0x2BFA233B)
-    val AccentText = Color(0xFFFF6978)
-    val Text = Color(0xFFF5F5F7)
-    val Muted = Color(0xFFA1A1A6)
-    val Success = Color(0xFF30D158)
-    val Warning = Color(0xFFFFB340)
-    val WarningBg = Color(0x26FFB340)
-    val Danger = Color(0xFFFF453A)
-    val QualityHdBg = Color(0x26FFD60A)
-    val QualityHdText = Color(0xFFFFD60A)
-    val QualityHighBg = Color(0x2630D158)
-    val QualityHighText = Color(0xFF6EE78F)
-    val QualityStdBg = Color(0x2464D2FF)
-    val QualityStdText = Color(0xFF7CD8FF)
+    val Bg = Color(0xFF0B0C0F)
+    val Elevated = Color(0xFF13151A)
+    val Card = Color(0xFF17191F)
+    val CardHover = Color(0xFF1F222A)
+    val ActiveCard = Color(0xFF15222C)
+    val Border = Color(0x14FFFFFF)
+    val BorderStrong = Color(0x26FFFFFF)
+    val Accent = Color(0xFF38BDF8)
+    val AccentHover = Color(0xFF7DD3FC)
+    val AccentSoft = Color(0x2438BDF8)
+    val AccentText = Color(0xFF7DD3FC)
+    val Text = Color(0xFFF8FAFC)
+    val Muted = Color(0xFF94A3B8)
+    val Success = Color(0xFF34D399)
+    val Warning = Color(0xFFFBBF24)
+    val WarningBg = Color(0x24FBBF24)
+    val Danger = Color(0xFFF87171)
+    val CoralBg = Color(0x26F87171)
+    val CoralText = Color(0xFFFCA5A5)
+    val QualityHdBg = Color(0x24FACC15)
+    val QualityHdText = Color(0xFFFDE047)
+    val QualityHighBg = Color(0x2434D399)
+    val QualityHighText = Color(0xFF6EE7B7)
+    val QualityStdBg = Color(0x2438BDF8)
+    val QualityStdText = Color(0xFF7DD3FC)
     val QualityLowBg = Color(0x14FFFFFF)
-    val QualityLowText = Color(0xFFA1A1A6)
+    val QualityLowText = Color(0xFF94A3B8)
 }
 
 private val AetherDarkColorScheme = darkColorScheme(
     primary = AetherColors.Accent,
-    onPrimary = Color.White,
+    onPrimary = AetherColors.Bg,
     primaryContainer = AetherColors.AccentSoft,
     onPrimaryContainer = AetherColors.AccentText,
     secondary = AetherColors.AccentHover,
-    onSecondary = Color.White,
+    onSecondary = AetherColors.Bg,
     background = AetherColors.Bg,
     onBackground = AetherColors.Text,
     surface = AetherColors.Elevated,
@@ -48,7 +50,7 @@ private val AetherDarkColorScheme = darkColorScheme(
     onSurfaceVariant = AetherColors.Muted,
     outline = AetherColors.Border,
     error = AetherColors.Danger,
-    onError = Color.White,
+    onError = AetherColors.Bg,
 )
 
 @Composable
