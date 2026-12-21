@@ -147,7 +147,7 @@ pub async fn run_icy_watcher<F>(
     }
 
     let Ok(client) = reqwest::Client::builder()
-        .user_agent(concat!("AetherRadio/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("ChuaWave/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(8))
         .build()
     else {

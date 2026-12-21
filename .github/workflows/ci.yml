@@ -71,7 +71,7 @@ jobs:
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: aetherradio-android-debug-apk
+          name: chuawave-android-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -138,6 +138,6 @@ jobs:
       - name: Upload macOS Universal DMG
         uses: actions/upload-artifact@v4
         with:
-          name: aetherradio-macos-universal-dmg
+          name: chuawave-macos-universal-dmg
           path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error

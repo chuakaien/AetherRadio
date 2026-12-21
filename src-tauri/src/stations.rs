@@ -46,6 +46,8 @@ pub struct UserSettings {
     pub widget_y: Option<i32>,
     #[serde(default = "default_true")]
     pub auto_level: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_app_version: Option<String>,
 }
 
 impl Default for UserSettings {
@@ -58,6 +60,7 @@ impl Default for UserSettings {
             widget_x: None,
             widget_y: None,
             auto_level: true,
+            last_app_version: None,
         }
     }
 }
@@ -93,16 +96,177 @@ pub fn save_custom_stations(app: &AppHandle, stations: &[Station]) {
 }
 
 pub fn load_all_stations(app: &AppHandle) -> Vec<Station> {
-    let mut all = load_default_stations();
+    let curated = load_default_stations();
+    let curated_ids: std::collections::HashSet<String> =
+        curated.iter().map(|s| s.id.clone()).collect();
+    let curated_urls: std::collections::HashSet<String> = curated
+        .iter()
+        .map(|s| normalize_stream_url(&s.url))
+        .filter(|u| !u.is_empty())
+        .collect();
+    let mut seen_ids = curated_ids;
+    let mut all = curated;
     for mut s in load_custom_stations(app) {
         s.custom = true;
-        if let Some(existing) = all.iter_mut().find(|x| x.id == s.id) {
-            *existing = s;
-        } else {
-            all.push(s);
+        let norm = normalize_stream_url(&s.url);
+        if seen_ids.contains(&s.id) || (!norm.is_empty() && curated_urls.contains(&norm)) {
+            continue;
         }
+        seen_ids.insert(s.id.clone());
+        all.push(s);
     }
     all
+}
+
+pub fn reconcile_library(
+    curated: &[Station],
+    custom: Vec<Station>,
+    favorites: Vec<String>,
+    last_station_id: Option<String>,
+) -> (Vec<Station>, Vec<String>, Option<String>, bool) {
+    use std::collections::{HashMap, HashSet};
+
+    let curated_by_id: HashMap<&str, &str> =
+        curated.iter().map(|s| (s.id.as_str(), s.id.as_str())).collect();
+    let mut curated_by_url: HashMap<String, String> = HashMap::new();
+    for s in curated {
+        let key = normalize_stream_url(&s.url);
+        if !key.is_empty() {
+            curated_by_url.entry(key).or_insert_with(|| s.id.clone());
+        }
+    }
+
+    let mut kept_custom: Vec<Station> = Vec::with_capacity(custom.len());
+    let mut kept_ids: HashSet<String> = HashSet::new();
+    let mut kept_by_url: HashMap<String, String> = HashMap::new();
+    let mut id_remap: HashMap<String, String> = HashMap::new();
+    let mut changed = false;
+
+    for mut st in custom {
+        let norm = normalize_stream_url(&st.url);
+        let curated_match = curated_by_id
+            .get(st.id.as_str())
+            .map(|id| (*id).to_string())
+            .or_else(|| {
+                if norm.is_empty() {
+                    None
+                } else {
+                    curated_by_url.get(&norm).cloned()
+                }
+            });
+        if let Some(target_id) = curated_match {
+            if st.id != target_id {
+                id_remap.insert(st.id.clone(), target_id);
+            }
+            changed = true;
+            continue;
+        }
+
+        let dup_custom = if kept_ids.contains(&st.id) {
+            Some(st.id.clone())
+        } else if !norm.is_empty() {
+            kept_by_url.get(&norm).cloned()
+        } else {
+            None
+        };
+        if let Some(target_id) = dup_custom {
+            if st.id != target_id {
+                id_remap.insert(st.id.clone(), target_id);
+            }
+            changed = true;
+            continue;
+        }
+
+        if !st.custom {
+            st.custom = true;
+            changed = true;
+        }
+        kept_ids.insert(st.id.clone());
+        if !norm.is_empty() {
+            kept_by_url.insert(norm, st.id.clone());
+        }
+        kept_custom.push(st);
+    }
+
+    let mut next_favs: Vec<String> = Vec::with_capacity(favorites.len());
+    let mut fav_seen: HashSet<String> = HashSet::new();
+    for fav_id in &favorites {
+        let mapped = id_remap.get(fav_id).cloned().unwrap_or_else(|| fav_id.clone());
+        if mapped != *fav_id {
+            changed = true;
+        }
+        if fav_seen.insert(mapped.clone()) {
+            next_favs.push(mapped);
+        } else {
+            changed = true;
+        }
+    }
+
+    let remapped_last = last_station_id
+        .as_ref()
+        .map(|id| id_remap.get(id).cloned().unwrap_or_else(|| id.clone()));
+    let next_last = remapped_last.filter(|id| {
+        curated_by_id.contains_key(id.as_str()) || kept_ids.contains(id.as_str())
+    });
+    if next_last != last_station_id {
+        changed = true;
+    }
+
+    (kept_custom, next_favs, next_last, changed)
+}
+
+/// Runs once per app version change: cleans leftover update temp files and reconciles
+/// stale `custom_stations.json` entries against the freshly bundled curated catalog.
+pub fn run_post_update_cleanup_if_needed(
+    app: &AppHandle,
+    settings: &mut UserSettings,
+    favorites: &mut Vec<String>,
+) {
+    let current_ver = env!("CARGO_PKG_VERSION");
+    if settings.last_app_version.as_deref() == Some(current_ver) {
+        return;
+    }
+
+    // 1. Clean up any leftover staged update binaries or temp helper scripts
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            if let Ok(entries) = fs::read_dir(dir) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    if name.ends_with(".update.new") {
+                        let _ = fs::remove_file(entry.path());
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(entries) = fs::read_dir(std::env::temp_dir()) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with("aether_self_update_") && name.ends_with(".cmd") {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+
+    // 2. Reconcile stale saved custom stations against the freshly bundled catalog
+    let curated = load_default_stations();
+    let custom = load_custom_stations(app);
+    let (next_custom, next_favs, next_last, changed) = reconcile_library(
+        &curated,
+        custom,
+        favorites.clone(),
+        settings.last_station_id.clone(),
+    );
+    if changed {
+        save_custom_stations(app, &next_custom);
+        save_favorites(app, &next_favs);
+        *favorites = next_favs;
+        settings.last_station_id = next_last;
+    }
+
+    settings.last_app_version = Some(current_ver.to_string());
+    save_settings(app, settings);
 }
 
 pub fn load_favorites(app: &AppHandle) -> Vec<String> {
@@ -234,7 +398,7 @@ pub async fn search_radio_browser(
     country_code: Option<String>,
 ) -> Result<Vec<Station>, String> {
     let client = reqwest::Client::builder()
-        .user_agent(concat!("AetherRadio/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("ChuaWave/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| e.to_string())?;
@@ -523,8 +687,68 @@ pub async fn find_replacement_stream_url(station: &Station) -> Option<String> {
 mod tests {
     use super::{
         build_heal_queries, load_default_stations, normalize_country_name, normalize_stream_url,
-        title_case,
+        reconcile_library, title_case, Station,
     };
+
+    #[test]
+    fn reconciles_stale_custom_stations_and_remaps_favorites() {
+        let curated = vec![
+            Station {
+                id: "yes-933".to_string(),
+                name: "YES 933".to_string(),
+                location: "Singapore, SG".to_string(),
+                country: "SG".to_string(),
+                language: "Mandarin".to_string(),
+                genre: "C-Pop".to_string(),
+                format: "AAC+ 64k".to_string(),
+                url: "https://example.com/yes933".to_string(),
+                homepage: None,
+                logo: Some("https://example.com/logo.png".to_string()),
+                custom: false,
+                top40: false,
+            },
+        ];
+        let stale_dup = Station {
+            id: "rb-old-yes933".to_string(),
+            name: "YES 933 Old".to_string(),
+            location: "Singapore, SG".to_string(),
+            country: "SG".to_string(),
+            language: "Mandarin".to_string(),
+            genre: "Pop".to_string(),
+            format: "AAC+ 64k".to_string(),
+            url: "http://www.example.com:80/yes933/?listenerid=abc".to_string(),
+            homepage: None,
+            logo: None,
+            custom: true,
+            top40: false,
+        };
+        let keep_custom = Station {
+            id: "custom-indie".to_string(),
+            name: "Indie Stream".to_string(),
+            location: "Tokyo, JP".to_string(),
+            country: "JP".to_string(),
+            language: "Japanese".to_string(),
+            genre: "Indie".to_string(),
+            format: "MP3 128k".to_string(),
+            url: "https://indie.jp/live.mp3".to_string(),
+            homepage: None,
+            logo: None,
+            custom: true,
+            top40: false,
+        };
+
+        let (kept, favs, last_id, changed) = reconcile_library(
+            &curated,
+            vec![stale_dup, keep_custom.clone()],
+            vec!["rb-old-yes933".to_string(), "custom-indie".to_string()],
+            Some("rb-old-yes933".to_string()),
+        );
+        assert!(changed);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].id, "custom-indie");
+        assert_eq!(favs, vec!["yes-933".to_string(), "custom-indie".to_string()]);
+        assert_eq!(last_id.as_deref(), Some("yes-933"));
+    }
 
     #[test]
     fn normalizes_stream_urls_and_builds_heal_queries() {

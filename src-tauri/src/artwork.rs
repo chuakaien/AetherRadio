@@ -167,7 +167,7 @@ pub async fn fetch_artwork_url(now_playing: &str, cache: &ArtworkCache) -> Optio
     }
 
     let client = reqwest::Client::builder()
-        .user_agent(concat!("AetherRadio/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("ChuaWave/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(6))
         .build()
         .ok()?;

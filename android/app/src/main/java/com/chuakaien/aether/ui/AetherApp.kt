@@ -1,6 +1,8 @@
 package com.chuakaien.aether.ui
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -633,6 +635,49 @@ private fun PortraitPaneSwitcher(
 }
 
 @Composable
+private fun ChuaLabsByline(compact: Boolean = false) {
+    val context = LocalContext.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 5.dp),
+    ) {
+        Text(
+            text = "by",
+            color = AetherColors.Muted,
+            fontSize = if (compact) 10.sp else 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        Surface(
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://chualabs.com/"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFF18201A),
+            contentColor = Color(0xFFF5F4EF),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+        ) {
+            Text(
+                text = "ChuaLabs",
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 7.dp else 9.dp,
+                    vertical = if (compact) 2.dp else 3.dp,
+                ),
+                fontSize = if (compact) 10.sp else 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.3).sp,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun BrandMark() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Box(
@@ -643,13 +688,17 @@ private fun BrandMark() {
                     Brush.linearGradient(listOf(AetherColors.AccentHover, AetherColors.Accent))
                 ),
         )
-        Text(
-            text = "AetherRadio",
-            color = AetherColors.Text,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.3).sp,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "ChuaWave",
+                color = AetherColors.Text,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.3).sp,
+                maxLines = 1,
+            )
+            ChuaLabsByline(compact = true)
+        }
     }
 }
 
@@ -2140,7 +2189,7 @@ private fun UpdateAvailableBanner(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "AetherRadio v$version available",
+                text = "ChuaWave v$version available",
                 color = AetherColors.Text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -2218,7 +2267,7 @@ private fun CarSettingsDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Auto-resume on launch", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "Resume your last radio station automatically when AetherRadio opens.",
+                            "Resume your last radio station automatically when ChuaWave opens.",
                             color = AetherColors.Muted,
                             fontSize = 12.sp,
                         )
@@ -2262,7 +2311,7 @@ private fun CarSettingsDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Keep screen awake while playing", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "Prevents the head unit screen from dimming while AetherRadio is visible.",
+                            "Prevents the head unit screen from dimming while ChuaWave is visible.",
                             color = AetherColors.Muted,
                             fontSize = 12.sp,
                         )
@@ -2401,7 +2450,7 @@ private fun CarSettingsDialog(
                             Text(
                                 text = when {
                                     updateState.downloading -> "Downloading v${info.latestVersion}..."
-                                    ready -> "Install AetherRadio v${info.latestVersion}"
+                                    ready -> "Install ChuaWave v${info.latestVersion}"
                                     else -> "Download & Update to v${info.latestVersion}"
                                 },
                                 fontWeight = FontWeight.SemiBold,
@@ -2444,11 +2493,19 @@ private fun CarSettingsDialog(
                     )
                 }
 
-                Text(
-                    text = "AetherRadio v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
-                    color = AetherColors.Muted,
-                    fontSize = 11.sp,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "ChuaWave v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
+                        color = AetherColors.Muted,
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
+                    ChuaLabsByline(compact = true)
+                }
             }
         },
         confirmButton = {

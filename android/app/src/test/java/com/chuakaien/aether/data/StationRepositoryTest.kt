@@ -110,4 +110,54 @@ class StationRepositoryTest {
         assertTrue(queries.contains("POP Radio 91.7"))
         assertTrue(queries.contains("台北流行音樂廣播"))
     }
+
+    @Test
+    fun reconcilesStaleCustomStationsOnUpdateAndPreservesFavorites() {
+        val staleDiscoverDup = Station(
+            id = "rb-old-yes933",
+            name = "YES 933 (Old Discover)",
+            location = "Singapore, SG",
+            country = "SG",
+            language = "Mandarin",
+            genre = "Pop",
+            format = "AAC+ 64k",
+            url = "https://www.example.com:443/1/?listenerid=xyz",
+            custom = true,
+        )
+        val staleCuratedOverride = sampleStations[1].copy(name = "Outdated KIIS Copy", custom = true)
+        val validCustom = Station(
+            id = "custom-my-radio",
+            name = "My Indie Station",
+            location = "Tokyo, JP",
+            country = "JP",
+            language = "Japanese",
+            genre = "Indie",
+            format = "MP3 128k",
+            url = "https://stream.myindie.jp/live.mp3",
+            custom = true,
+        )
+        val duplicateCustom = validCustom.copy(id = "custom-my-radio-dup", url = "http://www.stream.myindie.jp:80/live.mp3/")
+
+        val res = StationRepository.reconcileLibrary(
+            curated = sampleStations,
+            custom = listOf(staleDiscoverDup, staleCuratedOverride, validCustom, duplicateCustom),
+            favorites = setOf("rb-old-yes933", "kiis-1027", "custom-my-radio-dup"),
+            lastStationId = "rb-old-yes933",
+        )
+
+        assertTrue(res.changed)
+        assertEquals(listOf("custom-my-radio"), res.customStations.map { it.id })
+        assertEquals(setOf("yes-933", "kiis-1027", "custom-my-radio"), res.favorites)
+        assertEquals("yes-933", res.lastStationId)
+
+        // Dangling lastStationId is cleared cleanly
+        val dangling = StationRepository.reconcileLibrary(
+            curated = sampleStations,
+            custom = listOf(validCustom),
+            favorites = setOf("yes-933"),
+            lastStationId = "deleted-station-id",
+        )
+        assertTrue(dangling.changed)
+        assertEquals(null, dangling.lastStationId)
+    }
 }

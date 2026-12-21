@@ -1,6 +1,6 @@
-# Contributing to AetherRadio
+# Contributing to ChuaWave
 
-Thank you for your interest in contributing to **AetherRadio**! Whether you're fixing a broken stream URL, adding a great radio station, or improving the Android or Desktop apps, your help is appreciated.
+Thank you for your interest in contributing to **ChuaWave** by **ChuaLabs**! Whether you're fixing a broken stream URL, adding a great radio station, or improving the Android or Desktop apps, your help is appreciated.
 
 ---
 

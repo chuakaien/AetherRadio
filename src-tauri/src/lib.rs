@@ -18,8 +18,9 @@ use tauri::{
 use tokio::sync::Mutex as AsyncMutex;
 
 use stations::{
-    load_all_stations, load_custom_stations, load_favorites, load_settings, save_custom_stations,
-    save_favorites, save_settings, search_radio_browser, Station, UserSettings,
+    load_all_stations, load_custom_stations, load_favorites, load_settings,
+    run_post_update_cleanup_if_needed, save_custom_stations, save_favorites, save_settings,
+    search_radio_browser, Station, UserSettings,
 };
 use stream_proxy::StreamProxy;
 use updater::{check_for_update, download_and_install_update, InstallOutcome, UpdateInfo};
@@ -144,9 +145,9 @@ fn emit_player_state(app: &AppHandle, state: &AppState) {
     let _ = app.emit("player-state", &snap);
     if let Some(tray) = app.tray_by_id("main-tray") {
         let tip = match (&snap.station, &snap.now_playing) {
-            (Some(st), Some(np)) => format!("AetherRadio — {} • {}", st.name, np),
-            (Some(st), None) => format!("AetherRadio — {} ({})", st.name, st.location),
-            _ => "AetherRadio".to_string(),
+            (Some(st), Some(np)) => format!("ChuaWave — {} • {}", st.name, np),
+            (Some(st), None) => format!("ChuaWave — {} ({})", st.name, st.location),
+            _ => "ChuaWave".to_string(),
         };
         let _ = tray.set_tooltip(Some(&tip));
     }
@@ -423,9 +424,12 @@ fn reset_widget_position_internal(app: &AppHandle, state: &AppState) {
 fn ensure_hydrated(app: &AppHandle, state: &AppState) -> Vec<Station> {
     let mut guard = state.inner.lock().unwrap();
     if !guard.hydrated {
+        let mut settings = load_settings(app);
+        let mut favorites = load_favorites(app);
+        run_post_update_cleanup_if_needed(app, &mut settings, &mut favorites);
         guard.stations = load_all_stations(app);
-        guard.favorites = load_favorites(app);
-        guard.settings = load_settings(app);
+        guard.favorites = favorites;
+        guard.settings = settings;
         guard.hydrated = true;
     }
     guard.stations.clone()
@@ -949,6 +953,45 @@ async fn search_world_stations(
 }
 
 #[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(url.trim()).map_err(|_| "Invalid URL".to_string())?;
+    let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+    let allowed = parsed.scheme() == "https"
+        && (host == "chualabs.com"
+            || host.ends_with(".chualabs.com")
+            || host == "github.com");
+    if !allowed {
+        return Err("URL host is not allowed".to_string());
+    }
+    let clean = parsed.as_str();
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("cmd.exe")
+            .args(["/C", "start", "", clean])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to open link: {e}"))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(clean)
+            .spawn()
+            .map_err(|e| format!("Failed to open link: {e}"))?;
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(clean)
+            .spawn()
+            .map_err(|e| format!("Failed to open link: {e}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 async fn check_app_update() -> Result<UpdateInfo, String> {
     check_for_update().await
 }
@@ -973,7 +1016,7 @@ async fn install_app_update(
 }
 
 fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show_main", "Open AetherRadio", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show_main", "Open ChuaWave", true, None::<&str>)?;
     let widget_item =
         MenuItem::with_id(app, "toggle_widget", "Toggle Now Playing Widget", true, None::<&str>)?;
     let reset_widget_item =
@@ -991,7 +1034,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
         quick_sub.append(&item)?;
     }
 
-    let quit_item = MenuItem::with_id(app, "quit", "Quit AetherRadio", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit ChuaWave", true, None::<&str>)?;
 
     let menu = Menu::with_items(
         app,
@@ -1012,7 +1055,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
     let icon = app.default_window_icon().cloned();
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
-        .tooltip("AetherRadio")
+        .tooltip("ChuaWave")
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| {
             let id = event.id().as_ref().to_string();
@@ -1317,9 +1360,10 @@ pub fn run() {
             search_world_stations,
             check_app_update,
             install_app_update,
+            open_external_url,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building AetherRadio")
+        .expect("error while building ChuaWave")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {

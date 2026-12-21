@@ -78,7 +78,7 @@ function render(p) {
   }
 
   if (!p.station) {
-    stEl.textContent = "AetherRadio";
+    stEl.textContent = "ChuaWave";
     tagsEl.innerHTML = "";
     trackEl.textContent = "Select a station to play";
     trackEl.classList.add("idle");

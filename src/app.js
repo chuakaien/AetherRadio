@@ -633,7 +633,7 @@ async function init() {
 
     updateProgressWrap.hidden = true;
     if (info.has_update) {
-      el("updateDialogTitle").textContent = `AetherRadio v${info.latest_version} Available`;
+      el("updateDialogTitle").textContent = `ChuaWave v${info.latest_version} Available`;
       tagEl.textContent = `v${info.current_version} → v${info.latest_version}`;
       const sizeMb = info.asset_size ? ` (${(info.asset_size / 1048576).toFixed(1)} MB)` : "";
       notesEl.textContent =
@@ -653,7 +653,7 @@ async function init() {
     } else {
       el("updateDialogTitle").textContent = "You're Up to Date";
       tagEl.textContent = `v${info.current_version}`;
-      notesEl.textContent = `AetherRadio v${info.current_version} is the latest available release.`;
+      notesEl.textContent = `ChuaWave v${info.current_version} is the latest available release.`;
       updateActionBtn.hidden = true;
       updateActionBtn.disabled = true;
       if (el("updateDot")) el("updateDot").hidden = true;
@@ -680,7 +680,7 @@ async function init() {
         if (el("updateDot")) el("updateDot").hidden = false;
         const banner = el("updateBanner");
         if (banner && !interactive) {
-          el("updateBannerMsg").textContent = `AetherRadio v${info.latest_version} is available (you have v${info.current_version}).`;
+          el("updateBannerMsg").textContent = `ChuaWave v${info.latest_version} is available (you have v${info.current_version}).`;
           banner.hidden = false;
         }
       }
@@ -748,6 +748,10 @@ async function init() {
     runUpdateCheck({ interactive: true });
   });
 
+  el("chuaLabsLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    invoke("open_external_url", { url: "https://chualabs.com/" }).catch(() => {});
+  });
   el("checkUpdateBtn")?.addEventListener("click", () => {
     runUpdateCheck({ interactive: true });
   });

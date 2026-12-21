@@ -91,7 +91,7 @@ impl StreamProxy {
 
         tauri::async_runtime::spawn(async move {
             let Ok(client) = reqwest::Client::builder()
-                .user_agent(concat!("AetherRadio/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("ChuaWave/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(std::time::Duration::from_secs(10))
                 .redirect(reqwest::redirect::Policy::limited(10))
                 .build()

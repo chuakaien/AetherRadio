@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in AetherRadio (Android, Android Auto, or Windows Desktop).
+description: Report a bug in ChuaWave (Android, Android Auto, Windows, or macOS).
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -45,7 +45,7 @@ body:
     attributes:
       label: Steps to Reproduce
       placeholder: |
-        1. Open AetherRadio
+        1. Open ChuaWave
         2. Tune into '...'
         3. Observe '...'
     validations:

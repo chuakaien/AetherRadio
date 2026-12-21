@@ -1,8 +1,8 @@
 {
-  "name": "aetherradio",
-  "version": "0.13.3",
+  "name": "chuawave",
+  "version": "0.14.0",
   "private": true,
-  "description": "Lightweight cross-platform internet radio player for Windows, macOS, and Android",
+  "description": "ChuaWave by ChuaLabs — Lightweight cross-platform internet radio player for Windows, macOS, and Android",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build"

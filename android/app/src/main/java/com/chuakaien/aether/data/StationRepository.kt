@@ -71,17 +71,59 @@ class StationRepository private constructor(private val appContext: Context) {
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     init {
+        runPostUpdateCleanupIfNeeded()
         reloadAll()
+    }
+
+    private fun runPostUpdateCleanupIfNeeded() {
+        val currentVersionCode = BuildConfig.VERSION_CODE
+        val lastVersionCode = prefs.getInt(KEY_LAST_APP_VERSION_CODE, 0)
+        if (lastVersionCode == currentVersionCode) return
+
+        // 1. Remove leftover downloaded update APKs & temp files in cacheDir
+        runCatching {
+            File(appContext.cacheDir, "updates").deleteRecursively()
+            appContext.cacheDir.listFiles()?.forEach { f ->
+                if (f.isFile && (f.name.endsWith(".apk", ignoreCase = true) || f.name.endsWith(".tmp", ignoreCase = true))) {
+                    f.delete()
+                }
+            }
+        }
+
+        // 2. Reconcile stale custom_stations.json against freshly bundled curated stations
+        val curated = loadBundledStations()
+        val custom = loadCustomStations()
+        val favs = loadFavorites()
+        val lastStationId = prefs.getString(KEY_LAST_STATION_ID, null)
+        val reconciled = reconcileLibrary(curated, custom, favs, lastStationId)
+        if (reconciled.changed) {
+            saveCustomStations(reconciled.customStations)
+            saveFavorites(reconciled.favorites)
+            prefs.edit()
+                .putString(KEY_LAST_STATION_ID, reconciled.lastStationId)
+                .apply()
+        }
+
+        prefs.edit()
+            .putInt(KEY_LAST_APP_VERSION_CODE, currentVersionCode)
+            .apply()
     }
 
     fun reloadAll() {
         val curated = loadBundledStations()
         val custom = loadCustomStations()
+        val curatedIds = curated.mapTo(HashSet()) { it.id }
+        val curatedUrls = curated.mapNotNullTo(HashSet()) { normalizeStreamUrl(it.url).ifEmpty { null } }
         val merged = curated.toMutableList()
+        val seenIds = curatedIds.toMutableSet()
         for (c in custom) {
             val flagged = c.copy(custom = true)
-            val idx = merged.indexOfFirst { it.id == flagged.id }
-            if (idx >= 0) merged[idx] = flagged else merged.add(flagged)
+            val normUrl = normalizeStreamUrl(flagged.url)
+            if (flagged.id in seenIds || (normUrl.isNotEmpty() && normUrl in curatedUrls)) {
+                continue
+            }
+            seenIds.add(flagged.id)
+            merged.add(flagged)
         }
         _stations.value = merged
         _favorites.value = loadFavorites()
@@ -323,7 +365,7 @@ class StationRepository private constructor(private val appContext: Context) {
     }
 
     companion object {
-        val USER_AGENT: String = "AetherRadio/${BuildConfig.VERSION_NAME} (Android Car)"
+        val USER_AGENT: String = "ChuaWave/${BuildConfig.VERSION_NAME} (Android Car)"
         private const val PREFS_NAME = "aether_prefs"
         private const val KEY_AUTO_RESUME = "auto_resume_on_open"
         private const val KEY_AUTO_VOLUME_LEVELER = "auto_volume_leveler"
@@ -334,6 +376,7 @@ class StationRepository private constructor(private val appContext: Context) {
         private const val KEY_OVERLAY_COLLAPSED = "overlay_collapsed"
         private const val KEY_LAST_STATION_ID = "last_station_id"
         private const val KEY_LAST_SCOPE = "last_scope"
+        private const val KEY_LAST_APP_VERSION_CODE = "last_app_version_code"
 
         private val ASIA_COUNTRIES = setOf("SG", "MY", "CN", "HK", "TW", "JP", "KR")
         private val EXCLUDED_LANGUAGES = listOf("hindi", "tamil", "punjabi", "telugu", "malayalam", "indian")
@@ -396,6 +439,93 @@ class StationRepository private constructor(private val appContext: Context) {
                 out.add(firstToken)
             }
             return out.toList()
+        }
+
+        data class LibraryReconcileResult(
+            val customStations: List<Station>,
+            val favorites: Set<String>,
+            val lastStationId: String?,
+            val changed: Boolean,
+        )
+
+        /**
+         * Cleans stale saved custom stations after an app update:
+         * - Drops any custom entry whose ID or normalized stream URL now matches a curated station,
+         *   remapping its Favorite star and last-played ID onto the curated station so nothing is lost.
+         * - Deduplicates repeated custom entries by ID or normalized stream URL.
+         * - Clears a dangling lastStationId if it no longer exists in the merged catalog.
+         */
+        fun reconcileLibrary(
+            curated: List<Station>,
+            custom: List<Station>,
+            favorites: Set<String>,
+            lastStationId: String?,
+        ): LibraryReconcileResult {
+            val curatedById = curated.associateBy { it.id }
+            val curatedByUrl = LinkedHashMap<String, Station>()
+            for (s in curated) {
+                val key = normalizeStreamUrl(s.url)
+                if (key.isNotEmpty() && key !in curatedByUrl) {
+                    curatedByUrl[key] = s
+                }
+            }
+
+            val keptCustom = ArrayList<Station>(custom.size)
+            val keptById = LinkedHashMap<String, Station>()
+            val keptByUrl = LinkedHashMap<String, Station>()
+            val idRemap = HashMap<String, String>()
+            var changed = false
+
+            for (raw in custom) {
+                val normUrl = normalizeStreamUrl(raw.url)
+                val curatedMatch = curatedById[raw.id]
+                    ?: if (normUrl.isNotEmpty()) curatedByUrl[normUrl] else null
+                if (curatedMatch != null) {
+                    if (raw.id != curatedMatch.id) {
+                        idRemap[raw.id] = curatedMatch.id
+                    }
+                    changed = true
+                    continue
+                }
+
+                val existingCustom = keptById[raw.id]
+                    ?: if (normUrl.isNotEmpty()) keptByUrl[normUrl] else null
+                if (existingCustom != null) {
+                    if (raw.id != existingCustom.id) {
+                        idRemap[raw.id] = existingCustom.id
+                    }
+                    changed = true
+                    continue
+                }
+
+                val flagged = raw.copy(custom = true)
+                if (!raw.custom) changed = true
+                keptCustom.add(flagged)
+                keptById[flagged.id] = flagged
+                if (normUrl.isNotEmpty()) {
+                    keptByUrl[normUrl] = flagged
+                }
+            }
+
+            val nextFavorites = LinkedHashSet<String>(favorites.size)
+            for (favId in favorites) {
+                val mapped = idRemap[favId] ?: favId
+                if (mapped != favId) changed = true
+                nextFavorites.add(mapped)
+            }
+            if (nextFavorites != favorites) changed = true
+
+            val validIds = curatedById.keys + keptById.keys
+            val remappedLast = lastStationId?.let { idRemap[it] ?: it }
+            val nextLastStationId = remappedLast?.takeIf { it in validIds }
+            if (nextLastStationId != lastStationId) changed = true
+
+            return LibraryReconcileResult(
+                customStations = keptCustom,
+                favorites = nextFavorites,
+                lastStationId = nextLastStationId,
+                changed = changed,
+            )
         }
 
         val DEFAULT_FAVORITES = setOf(

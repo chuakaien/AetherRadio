@@ -767,7 +767,7 @@ class RadioPlaybackService : MediaLibraryService() {
                 .setTitle(track ?: st.name)
                 .setArtist(if (track != null) st.name else "${st.location} • ${st.genre}")
                 .setSubtitle(st.location)
-                .setAlbumTitle("AetherRadio")
+                .setAlbumTitle("ChuaWave")
                 .setDisplayTitle(track ?: st.name)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
             if (art != null) {
@@ -845,7 +845,7 @@ class RadioPlaybackService : MediaLibraryService() {
                 .setMediaId(ROOT_ID)
                 .setMediaMetadata(
                     MediaMetadata.Builder()
-                        .setTitle("AetherRadio")
+                        .setTitle("ChuaWave")
                         .setIsBrowsable(true)
                         .setIsPlayable(false)
                         .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -1111,7 +1111,7 @@ class RadioPlaybackService : MediaLibraryService() {
                         .setTitle(station.name)
                         .setArtist("${station.location} • ${station.genre}")
                         .setSubtitle(station.location)
-                        .setAlbumTitle("AetherRadio")
+                        .setAlbumTitle("ChuaWave")
                         .setIsBrowsable(false)
                         .setIsPlayable(true)
                         .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
