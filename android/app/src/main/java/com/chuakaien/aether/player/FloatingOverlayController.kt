@@ -180,14 +180,20 @@ class FloatingOverlayController(
             speedContainer?.visibility = View.GONE
         }
 
-        // Sharp square album art (or neatly fitted station logo fallback)
+        // Sharp square album art or full-bleed square station logo (fit only if non-square)
         val bmp = state.displayArtworkBitmap
         val isLogo = state.isStationLogoFallback
         artView?.apply {
             if (bmp != null) {
+                val ratio = if (bmp.width > 0 && bmp.height > 0) {
+                    maxOf(bmp.width.toFloat() / bmp.height.toFloat(), bmp.height.toFloat() / bmp.width.toFloat())
+                } else {
+                    1f
+                }
+                val needsFit = isLogo && ratio > 1.15f
                 setImageBitmap(bmp)
-                scaleType = if (isLogo) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-                val p = if (isLogo) dp(4) else 0
+                scaleType = if (needsFit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                val p = if (needsFit) dp(3) else 0
                 setPadding(p, p, p, p)
                 imageTintList = null
                 background = roundedRect(COLOR_SURFACE, COLOR_BORDER, dp(1), 0f)

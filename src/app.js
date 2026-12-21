@@ -125,14 +125,18 @@ function renderNowPlaying() {
         artImg.dataset.isLogo = String(isStationLogo);
         artImg.onload = () => {
           if (artImg.dataset.src === nextArt) {
-            if (isStationLogo && (artImg.naturalWidth < 48 || artImg.naturalHeight < 48)) {
+            const nw = artImg.naturalWidth || 0;
+            const nh = artImg.naturalHeight || 0;
+            if (isStationLogo && (nw < 48 || nh < 48)) {
               artImg.style.display = "none";
               artBox.classList.remove("has-art", "is-logo");
               return;
             }
+            const ratio = nw > 0 && nh > 0 ? Math.max(nw / nh, nh / nw) : 1;
+            const nonSquareLogo = isStationLogo && ratio > 1.15;
             artImg.style.display = "block";
             artBox.classList.add("has-art");
-            artBox.classList.toggle("is-logo", isStationLogo);
+            artBox.classList.toggle("is-logo", nonSquareLogo);
           }
         };
         artImg.onerror = () => {

@@ -1,12 +1,12 @@
 # macOS Guide
 
-**AetherRadio** ships as a native **Universal macOS app** (`AetherRadio-v0.13.0-macos-universal.dmg`) that runs natively at full speed on both **Apple Silicon (M1 / M2 / M3 / M4)** and **Intel Macs** running **macOS 11 Big Sur or later**. No VLC or external audio frameworks are required.
+**AetherRadio** ships as a native **Universal macOS app** (`AetherRadio-v0.13.1-macos-universal.dmg`) that runs natively at full speed on both **Apple Silicon (M1 / M2 / M3 / M4)** and **Intel Macs** running **macOS 11 Big Sur or later**. No VLC or external audio frameworks are required.
 
 ---
 
 ## Installation
 
-1. Download **`AetherRadio-v0.13.0-macos-universal.dmg`** from [**GitHub Releases**](https://github.com/chuakaien/AetherRadio/releases/latest).
+1. Download **`AetherRadio-v0.13.1-macos-universal.dmg`** from [**GitHub Releases**](https://github.com/chuakaien/AetherRadio/releases/latest).
 2. Double-click the `.dmg` and drag **AetherRadio.app** into your **Applications** folder.
 3. Launch **AetherRadio** from Applications or Spotlight.
 

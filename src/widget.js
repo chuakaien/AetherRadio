@@ -43,7 +43,10 @@ function render(p) {
         artEl.dataset.isLogo = String(isStationLogo);
         artEl.onload = () => {
           if (artEl.dataset.src === nextArt) {
-            artEl.classList.toggle("is-logo", isStationLogo);
+            const nw = artEl.naturalWidth || 0;
+            const nh = artEl.naturalHeight || 0;
+            const ratio = nw > 0 && nh > 0 ? Math.max(nw / nh, nh / nw) : 1;
+            artEl.classList.toggle("is-logo", isStationLogo && ratio > 1.15);
             artEl.style.display = "block";
             if (pulseEl) pulseEl.style.display = "none";
           }
