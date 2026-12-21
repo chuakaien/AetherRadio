@@ -29,18 +29,24 @@
 
 ## Screenshots
 
+### Desktop (Windows & macOS)
+
+<p align="center">
+  <img src="docs/screenshots/desktop-windows.png" alt="AetherRadio Desktop on Windows" width="760" />
+</p>
+
 ### Android Car Split Dashboard (Landscape)
 
 <p align="center">
   <img src="docs/screenshots/android-car-dashboard.png" alt="AetherRadio Android Car Split Dashboard" width="760" />
 </p>
 
-### Android Phone & Expanded Now Playing
+### Android Phone & 1/3 Car Split-Screen
 
 <p align="center">
-  <img src="docs/screenshots/android-phone.png" alt="AetherRadio Android Phone Station Browser" width="270" />
+  <img src="docs/screenshots/android-now-playing.png" alt="AetherRadio Android Now Playing" width="270" />
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/android-now-playing.png" alt="AetherRadio Android Expanded Now Playing" width="270" />
+  <img src="docs/screenshots/android-phone.png" alt="AetherRadio Android Station Browser" width="270" />
 </p>
 
 ---
