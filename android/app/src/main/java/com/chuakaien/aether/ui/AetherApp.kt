@@ -3,6 +3,7 @@ package com.chuakaien.aether.ui
 import android.graphics.Bitmap
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -146,9 +147,7 @@ fun AetherApp(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(AetherColors.Bg)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .background(AetherColors.Bg),
     ) {
         val isCarLandscape = maxWidth >= 640.dp
 
@@ -269,6 +268,8 @@ private fun CarDashboardLayout(
     Row(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -386,7 +387,31 @@ private fun PhonePortraitLayout(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val isLive = state.playback.status == PlaybackStatus.PLAYING
+    val targetGlow = when {
+        activePane != PortraitPane.PLAYER -> AetherColors.Bg
+        isLive -> Color(0xFF331418)
+        else -> Color(0xFF211315)
+    }
+    val topGlow by animateColorAsState(
+        targetValue = targetGlow,
+        animationSpec = tween(260),
+        label = "portraitTopGlow",
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0.0f to topGlow,
+                    0.42f to AetherColors.Bg,
+                    1.0f to AetherColors.Bg,
+                )
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
         // Unified Top Header: Aether dot + Player / Stations segmented switcher + utility icons
         Row(
             modifier = Modifier
@@ -473,7 +498,31 @@ private fun PhonePortraitLayout(
                 }
 
                 PortraitPane.STATIONS -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    val isLive = state.playback.status == PlaybackStatus.PLAYING
+    val targetGlow = when {
+        activePane != PortraitPane.PLAYER -> AetherColors.Bg
+        isLive -> Color(0xFF331418)
+        else -> Color(0xFF211315)
+    }
+    val topGlow by animateColorAsState(
+        targetValue = targetGlow,
+        animationSpec = tween(260),
+        label = "portraitTopGlow",
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0.0f to topGlow,
+                    0.42f to AetherColors.Bg,
+                    1.0f to AetherColors.Bg,
+                )
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -543,35 +592,34 @@ private fun PortraitPaneSwitcher(
     active: PortraitPane,
     onSelect: (PortraitPane) -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = AetherColors.Card,
-        border = BorderStroke(1.dp, AetherColors.Border),
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(11.dp))
+            .background(Color.White.copy(alpha = 0.07f))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            listOf(
-                PortraitPane.PLAYER to "Player",
-                PortraitPane.STATIONS to "Stations",
-            ).forEach { (pane, label) ->
-                val selected = pane == active
-                Surface(
-                    onClick = { onSelect(pane) },
-                    shape = RoundedCornerShape(9.dp),
-                    color = if (selected) AetherColors.Accent else Color.Transparent,
-                ) {
-                    Text(
-                        text = label,
-                        color = if (selected) Color.White else AetherColors.Muted,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    )
-                }
+        listOf(
+            PortraitPane.PLAYER to "Player",
+            PortraitPane.STATIONS to "Stations",
+        ).forEach { (pane, label) ->
+            val selected = pane == active
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) AetherColors.Accent else Color.Transparent)
+                    .clickable { onSelect(pane) }
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    color = if (selected) Color.White else AetherColors.Muted,
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -1578,20 +1626,10 @@ private fun PortraitNowPlayingScreen(
     onOpenStations: () -> Unit,
 ) {
     val station = playback.station
-    val isLive = playback.status == PlaybackStatus.PLAYING
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        AetherColors.Accent.copy(alpha = if (isLive) 0.16f else 0.06f),
-                        AetherColors.Bg,
-                        AetherColors.Bg,
-                    )
-                )
-            )
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
         val artSize = minOf(maxWidth - 8.dp, maxHeight * 0.44f).coerceIn(156.dp, 340.dp)

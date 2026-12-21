@@ -1,6 +1,6 @@
 {
   "name": "aether",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "private": true,
   "description": "Lightweight cross-platform internet radio player for Windows, macOS, and Android",
   "scripts": {
