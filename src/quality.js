@@ -294,5 +294,50 @@
     };
   }
 
-  global.AetherQuality = { getFormatMeta, formatTelemetry, getSourceMeta, formatLevelerDb };
+  const VOLATILE_QUERY_KEYS = new Set([
+    "listenerid",
+    "awparams",
+    "dist",
+    "source",
+    "src",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "_",
+  ]);
+
+  function normalizeStreamUrl(rawUrl) {
+    const trimmed = String(rawUrl || "").trim();
+    if (!trimmed) return "";
+    try {
+      const u = new URL(trimmed);
+      const host = (u.hostname || "").toLowerCase().replace(/^www\./, "");
+      const port =
+        (u.protocol === "http:" && u.port === "80") ||
+        (u.protocol === "https:" && u.port === "443")
+          ? ""
+          : u.port;
+      const path = (u.pathname || "/").replace(/\/+$/, "") || "";
+      const keptParams = [];
+      for (const [k, v] of u.searchParams.entries()) {
+        const lk = k.toLowerCase();
+        if (!VOLATILE_QUERY_KEYS.has(lk) && !lk.startsWith("aw_0_1st.")) {
+          keptParams.push(`${lk}=${v}`);
+        }
+      }
+      keptParams.sort();
+      const qs = keptParams.length ? `?${keptParams.join("&")}` : "";
+      return `${host}${port ? `:${port}` : ""}${path.toLowerCase()}${qs}`;
+    } catch (_) {
+      return trimmed.toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    }
+  }
+
+  global.AetherQuality = {
+    getFormatMeta,
+    formatTelemetry,
+    getSourceMeta,
+    formatLevelerDb,
+    normalizeStreamUrl,
+  };
 })(window);

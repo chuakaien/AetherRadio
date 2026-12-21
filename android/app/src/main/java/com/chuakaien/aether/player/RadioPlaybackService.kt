@@ -74,6 +74,7 @@ class RadioPlaybackService : MediaLibraryService() {
     private var logoJob: Job? = null
     private var telemetryJob: Job? = null
     private var reconnectAttempts = 0
+    private var autoHealAttemptedStationId: String? = null
     private var lastArtworkTrack: String? = null
     private var currentStationLogo: ResolvedArtwork? = null
 
@@ -96,6 +97,24 @@ class RadioPlaybackService : MediaLibraryService() {
             .readTimeout(25, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
+            .addInterceptor { chain ->
+                val req = chain.request()
+                val resp = chain.proceed(req)
+                // Some broadcasters (e.g. SomaFM) block custom player User-Agents with 403;
+                // retry once with a standard browser User-Agent while keeping default UA first for strict hosts.
+                if (resp.code == 403) {
+                    resp.close()
+                    val retryReq = req.newBuilder()
+                        .header(
+                            "User-Agent",
+                            "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+                        )
+                        .build()
+                    chain.proceed(retryReq)
+                } else {
+                    resp
+                }
+            }
             .build()
 
         val transferListener = object : TransferListener {
@@ -464,6 +483,9 @@ class RadioPlaybackService : MediaLibraryService() {
             resetTelemetryWindow()
             loudnessLeveler.resetGain()
             val station = mediaItem?.let { stationFromMediaItem(it) }
+            if (station?.id != autoHealAttemptedStationId) {
+                autoHealAttemptedStationId = null
+            }
             carPlayer.updateStationContext(station, null, null)
             if (station != null) {
                 repository.recordLastPlayed(station.id)
@@ -680,6 +702,30 @@ class RadioPlaybackService : MediaLibraryService() {
         }
 
         reconnectJob = serviceScope.launch {
+            val curStation = currentStationFromPlayer()
+            if (attempt == 2 && curStation != null && autoHealAttemptedStationId != curStation.id) {
+                autoHealAttemptedStationId = curStation.id
+                PlaybackBus.update {
+                    it.copy(
+                        status = PlaybackStatus.RECONNECTING,
+                        reconnectAttempt = attempt,
+                        errorMessage = "Checking Radio Browser for updated stream...",
+                    )
+                }
+                val replacementUrl = repository.findReplacementStreamUrl(curStation)
+                val stillSame = currentStationFromPlayer()?.id == curStation.id
+                if (stillSame && replacementUrl != null) {
+                    val healed = curStation.copy(url = replacementUrl)
+                    stationCache[healed.id] = healed
+                    val idx = exoPlayer.currentMediaItemIndex
+                    if (idx >= 0 && idx < exoPlayer.mediaItemCount) {
+                        exoPlayer.replaceMediaItem(idx, stationToMediaItem(healed))
+                        exoPlayer.prepare()
+                        exoPlayer.play()
+                        return@launch
+                    }
+                }
+            }
             delay(delayMs)
             if (exoPlayer.currentMediaItem != null) {
                 exoPlayer.prepare()

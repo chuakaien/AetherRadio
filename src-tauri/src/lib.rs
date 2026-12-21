@@ -95,6 +95,7 @@ struct InnerState {
     read_bytes: u64,
     leveler_db: Option<f32>,
     session_id: u64,
+    healed_station_id: Option<String>,
     widget_positioned: bool,
     widget_save_seq: u64,
 }
@@ -197,6 +198,9 @@ async fn start_station_playback(
         guard.read_bytes = 0;
         guard.leveler_db = if guard.settings.auto_level { Some(0.0) } else { None };
         guard.session_id = sid;
+        if guard.healed_station_id.as_deref() != Some(station.id.as_str()) {
+            guard.healed_station_id = None;
+        }
         guard.settings.last_station_id = Some(station.id.clone());
         save_settings(app, &guard.settings);
         (
@@ -644,12 +648,13 @@ fn report_audio_state(
     if let Some(br) = bitrate_kbps {
         state.proxy.telemetry.set_kbps(session_id, br);
     }
-    let changed = {
+    let (changed, heal_target) = {
         let mut guard = state.inner.lock().unwrap();
         if guard.session_id != session_id {
-            false
+            (false, None)
         } else {
             let mut updated = false;
+            let mut to_heal: Option<Station> = None;
             if matches!(status.as_str(), "playing" | "buffering" | "paused" | "stopped")
                 && guard.status != status
             {
@@ -661,9 +666,20 @@ fn report_audio_state(
                 }
                 updated = true;
             }
-            if error.is_some() && guard.error != error {
-                guard.error = error;
-                updated = true;
+            if let Some(err_msg) = error {
+                if guard.error.as_deref() != Some(err_msg.as_str()) {
+                    guard.error = Some(err_msg);
+                    updated = true;
+                }
+                // Auto-heal once per station if the stream fails: query Radio Browser for a fresh live URL.
+                if let Some(cur) = guard.current_station.clone() {
+                    if guard.healed_station_id.as_deref() != Some(cur.id.as_str()) {
+                        guard.healed_station_id = Some(cur.id.clone());
+                        guard.error = Some("Stream failed — checking Radio Browser for updated feed...".to_string());
+                        updated = true;
+                        to_heal = Some(cur);
+                    }
+                }
             }
             if let Some(br) = bitrate_kbps {
                 if br > 0 && guard.stream_kbps != Some(br) {
@@ -671,11 +687,38 @@ fn report_audio_state(
                     updated = true;
                 }
             }
-            updated
+            (updated, to_heal)
         }
     };
     if changed {
         emit_player_state(&app, &state);
+    }
+    if let Some(failed_station) = heal_target {
+        let app_c = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let replacement = stations::find_replacement_stream_url(&failed_station).await;
+            let st = app_c.state::<AppState>();
+            let still_same_session = {
+                let guard = st.inner.lock().unwrap();
+                guard.session_id == session_id
+            };
+            if !still_same_session {
+                return;
+            }
+            if let Some(new_url) = replacement {
+                let mut healed = failed_station;
+                healed.url = new_url;
+                let _ = start_station_playback(&app_c, &st, healed).await;
+            } else {
+                {
+                    let mut guard = st.inner.lock().unwrap();
+                    if guard.session_id == session_id {
+                        guard.error = Some("Stream unavailable (no working fallback found on Radio Browser)".to_string());
+                    }
+                }
+                emit_player_state(&app_c, &st);
+            }
+        });
     }
 }
 
@@ -760,6 +803,37 @@ fn add_custom_station(
     state: State<'_, AppState>,
     mut station: Station,
 ) -> Vec<Station> {
+    // If the stream URL already exists in the library (curated or custom), favorite the existing station instead of duplicating.
+    let norm_new = stations::normalize_stream_url(&station.url);
+    let existing_id = {
+        let guard = state.inner.lock().unwrap();
+        guard
+            .stations
+            .iter()
+            .find(|s| {
+                s.id == station.id
+                    || (!norm_new.is_empty() && stations::normalize_stream_url(&s.url) == norm_new)
+            })
+            .map(|s| s.id.clone())
+    };
+    if let Some(matched_id) = existing_id {
+        let (all, favs_updated) = {
+            let mut guard = state.inner.lock().unwrap();
+            let favs = if !guard.favorites.iter().any(|id| id == &matched_id) {
+                guard.favorites.push(matched_id);
+                save_favorites(&app, &guard.favorites);
+                Some(guard.favorites.clone())
+            } else {
+                None
+            };
+            (guard.stations.clone(), favs)
+        };
+        if let Some(favs) = favs_updated {
+            let _ = app.emit("favorites-updated", &favs);
+        }
+        return all;
+    }
+
     station.custom = true;
     let added_id = station.id.clone();
     let mut custom = load_custom_stations(&app);
@@ -1043,6 +1117,7 @@ pub fn run() {
             read_bytes: 0,
             leveler_db: None,
             session_id: 0,
+            healed_station_id: None,
             widget_positioned: false,
             widget_save_seq: 0,
         }),

@@ -62,6 +62,7 @@ data class MainUiState(
     val selectedScope: StationScope = StationScope.FAVORITES,
     val searchQuery: String = "",
     val visibleStations: List<Station> = emptyList(),
+    val libraryByStreamKey: Map<String, Station> = emptyMap(),
     val totalStations: Int = 0,
     val top40Count: Int = 0,
     val favorites: Set<String> = emptySet(),
@@ -124,10 +125,18 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
                     st.language.lowercase().contains(q)
             }
         }
+        val libMap = LinkedHashMap<String, Station>(inputs.stations.size)
+        for (st in inputs.stations) {
+            val key = StationRepository.normalizeStreamUrl(st.url)
+            if (key.isNotEmpty() && key !in libMap) {
+                libMap[key] = st
+            }
+        }
         MainUiState(
             selectedScope = inputs.scope,
             searchQuery = inputs.query,
             visibleStations = filtered,
+            libraryByStreamKey = libMap,
             totalStations = inputs.stations.size,
             top40Count = inputs.stations.count { it.isTop40 },
             favorites = inputs.favorites,
@@ -227,8 +236,17 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playStation(station: Station) {
-        val list = uiState.value.visibleStations.ifEmpty { listOf(station) }
-        playStationFromList(station, list)
+        val resolved = if (_selectedScope.value == StationScope.DISCOVER) {
+            repository.findMatchingLibraryStation(station) ?: station
+        } else {
+            station
+        }
+        val list = if (resolved.id != station.id) {
+            repository.stations.value.ifEmpty { listOf(resolved) }
+        } else {
+            uiState.value.visibleStations.ifEmpty { listOf(resolved) }
+        }
+        playStationFromList(resolved, list)
     }
 
     private fun playStationFromList(station: Station, list: List<Station>) {
@@ -296,9 +314,12 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleFavorite(station: Station) {
-        if (repository.findStationById(station.id) == null) {
-            repository.saveDiscoverStationToLibrary(station)
+        val existing = repository.findMatchingLibraryStation(station)
+        if (existing != null) {
+            repository.toggleFavorite(existing.id)
+            return
         }
+        repository.saveDiscoverStationToLibrary(station)
         repository.toggleFavorite(station.id)
     }
 

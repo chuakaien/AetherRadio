@@ -91,6 +91,13 @@ class StationRepository private constructor(private val appContext: Context) {
     fun findStationById(id: String): Station? =
         _stations.value.firstOrNull { it.id == id }
 
+    fun findMatchingLibraryStation(station: Station): Station? {
+        findStationById(station.id)?.let { return it }
+        val key = normalizeStreamUrl(station.url)
+        if (key.isEmpty()) return null
+        return _stations.value.firstOrNull { normalizeStreamUrl(it.url) == key }
+    }
+
     fun stationsForScope(
         scope: StationScope,
         exploreStations: List<Station> = emptyList(),
@@ -153,7 +160,7 @@ class StationRepository private constructor(private val appContext: Context) {
     }
 
     fun saveDiscoverStationToLibrary(station: Station) {
-        if (_stations.value.any { it.id == station.id }) return
+        if (findMatchingLibraryStation(station) != null) return
         val current = loadCustomStations().toMutableList()
         current.add(station.copy(custom = true))
         saveCustomStations(current)
@@ -233,6 +240,37 @@ class StationRepository private constructor(private val appContext: Context) {
         }
     }
 
+    /**
+     * Queries Radio Browser for a fresh live replacement stream URL when a station's
+     * current URL fails repeatedly. Filters out the failing URL (normalized) and picks
+     * the top working match for the same country & station name.
+     */
+    suspend fun findReplacementStreamUrl(station: Station): String? = withContext(Dispatchers.IO) {
+        val badKey = normalizeStreamUrl(station.url)
+        val queries = buildHealQueries(station.name)
+        val cc = station.country.trim().uppercase().takeIf { it.length == 2 && it != "GL" }
+
+        for (q in queries) {
+            val res = searchRadioBrowser(query = q, countryCode = cc).getOrNull().orEmpty()
+            val pick = res.firstOrNull { cand ->
+                val ck = normalizeStreamUrl(cand.url)
+                ck.isNotEmpty() && ck != badKey
+            }
+            if (pick != null) return@withContext pick.url
+        }
+        if (cc != null) {
+            for (q in queries) {
+                val res = searchRadioBrowser(query = q, countryCode = null).getOrNull().orEmpty()
+                val pick = res.firstOrNull { cand ->
+                    val ck = normalizeStreamUrl(cand.url)
+                    ck.isNotEmpty() && ck != badKey
+                }
+                if (pick != null) return@withContext pick.url
+            }
+        }
+        null
+    }
+
     private fun loadBundledStations(): List<Station> {
         return runCatching {
             appContext.assets.open("stations.json").bufferedReader().use { reader ->
@@ -299,6 +337,66 @@ class StationRepository private constructor(private val appContext: Context) {
 
         private val ASIA_COUNTRIES = setOf("SG", "MY", "CN", "HK", "TW", "JP", "KR")
         private val EXCLUDED_LANGUAGES = listOf("hindi", "tamil", "punjabi", "telugu", "malayalam", "indian")
+        private val VOLATILE_QUERY_KEYS = setOf(
+            "listenerid",
+            "awparams",
+            "dist",
+            "source",
+            "src",
+            "utm_source",
+            "utm_medium",
+            "utm_campaign",
+            "_",
+        )
+
+        fun normalizeStreamUrl(rawUrl: String?): String {
+            val trimmed = rawUrl?.trim().orEmpty()
+            if (trimmed.isEmpty()) return ""
+            return runCatching {
+                val uri = java.net.URI(trimmed)
+                val host = (uri.host ?: "").lowercase().removePrefix("www.")
+                if (host.isEmpty()) return@runCatching trimmed.lowercase().removePrefix("https://").removePrefix("http://").trimEnd('/')
+                val scheme = (uri.scheme ?: "").lowercase()
+                val port = when {
+                    uri.port <= 0 -> ""
+                    scheme == "http" && uri.port == 80 -> ""
+                    scheme == "https" && uri.port == 443 -> ""
+                    else -> ":${uri.port}"
+                }
+                val path = (uri.rawPath ?: "").trimEnd('/').lowercase()
+                val keptParams = (uri.rawQuery ?: "")
+                    .split('&')
+                    .filter { it.isNotBlank() }
+                    .mapNotNull { pair ->
+                        val eq = pair.indexOf('=')
+                        val k = (if (eq >= 0) pair.substring(0, eq) else pair).lowercase()
+                        val v = if (eq >= 0) pair.substring(eq + 1) else ""
+                        if (k in VOLATILE_QUERY_KEYS || k.startsWith("aw_0_1st.")) null else "$k=$v"
+                    }
+                    .sorted()
+                val qs = if (keptParams.isNotEmpty()) "?${keptParams.joinToString("&")}" else ""
+                "$host$port$path$qs"
+            }.getOrElse {
+                trimmed.lowercase().removePrefix("https://").removePrefix("http://").trimEnd('/')
+            }
+        }
+
+        internal fun buildHealQueries(stationName: String): List<String> {
+            val raw = stationName.trim()
+            if (raw.isEmpty()) return emptyList()
+            val out = LinkedHashSet<String>()
+            val base = raw.replace(Regex("\\s*\\([^)]*\\)\\s*"), " ").trim()
+            if (base.length >= 3) out.add(base)
+            Regex("\\(([^)]+)\\)").find(raw)?.groupValues?.getOrNull(1)?.trim()?.let { inner ->
+                if (inner.length >= 2) out.add(inner)
+            }
+            if (raw.length >= 3) out.add(raw)
+            val firstToken = base.split(Regex("\\s+")).firstOrNull().orEmpty()
+            if (firstToken.length >= 4 && firstToken != base) {
+                out.add(firstToken)
+            }
+            return out.toList()
+        }
 
         val DEFAULT_FAVORITES = setOf(
             "yes-933",

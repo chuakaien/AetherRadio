@@ -380,9 +380,166 @@ pub async fn search_radio_browser(
     Ok(stations)
 }
 
+pub fn normalize_stream_url(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let Ok(parsed) = url::Url::parse(trimmed) else {
+        return trimmed
+            .to_ascii_lowercase()
+            .trim_start_matches("https://")
+            .trim_start_matches("http://")
+            .trim_end_matches('/')
+            .to_string();
+    };
+    let Some(host_raw) = parsed.host_str() else {
+        return trimmed.to_ascii_lowercase();
+    };
+    let host = host_raw.to_ascii_lowercase();
+    let host = host.strip_prefix("www.").unwrap_or(&host);
+    let port = match (parsed.scheme(), parsed.port()) {
+        ("http", Some(80)) | ("https", Some(443)) | (_, None) => String::new(),
+        (_, Some(p)) => format!(":{p}"),
+    };
+    let path = parsed.path().trim_end_matches('/').to_ascii_lowercase();
+    let mut kept: Vec<String> = parsed
+        .query_pairs()
+        .filter_map(|(k, v)| {
+            let lk = k.to_ascii_lowercase();
+            let volatile = matches!(
+                lk.as_str(),
+                "listenerid"
+                    | "awparams"
+                    | "dist"
+                    | "source"
+                    | "src"
+                    | "utm_source"
+                    | "utm_medium"
+                    | "utm_campaign"
+                    | "_"
+            ) || lk.starts_with("aw_0_1st.");
+            if volatile {
+                None
+            } else {
+                Some(format!("{lk}={v}"))
+            }
+        })
+        .collect();
+    kept.sort();
+    let qs = if kept.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", kept.join("&"))
+    };
+    format!("{host}{port}{path}{qs}")
+}
+
+fn build_heal_queries(station_name: &str) -> Vec<String> {
+    let raw = station_name.trim();
+    if raw.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<String> = Vec::new();
+    let mut push_unique = |s: String| {
+        let t = s.trim().to_string();
+        if !t.is_empty() && !out.iter().any(|x| x.eq_ignore_ascii_case(&t)) {
+            out.push(t);
+        }
+    };
+
+    // Split out parenthetical bilingual name e.g. "POP Radio 91.7 (台北流行音樂廣播)"
+    if let (Some(open), Some(close)) = (raw.find('('), raw.rfind(')')) {
+        if close > open {
+            let outside = format!("{} {}", raw[..open].trim(), raw[close + 1..].trim())
+                .trim()
+                .to_string();
+            let inside = raw[open + 1..close].trim().to_string();
+            if outside.chars().count() >= 3 {
+                push_unique(outside.clone());
+            }
+            if inside.chars().count() >= 2 {
+                push_unique(inside);
+            }
+            if let Some(first) = outside.split_whitespace().next() {
+                if first.chars().count() >= 4 {
+                    push_unique(first.to_string());
+                }
+            }
+        }
+    } else {
+        if raw.chars().count() >= 3 {
+            push_unique(raw.to_string());
+        }
+        if let Some(first) = raw.split_whitespace().next() {
+            if first.chars().count() >= 4 {
+                push_unique(first.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// Queries Radio Browser for a live replacement stream URL when a station's URL fails.
+/// Filters out the failing normalized URL so we always try a genuinely different live feed.
+pub async fn find_replacement_stream_url(station: &Station) -> Option<String> {
+    let bad_key = normalize_stream_url(&station.url);
+    let queries = build_heal_queries(&station.name);
+    let cc = {
+        let c = station.country.trim().to_uppercase();
+        if c.len() == 2 && c != "GL" {
+            Some(c)
+        } else {
+            None
+        }
+    };
+
+    for q in &queries {
+        if let Ok(rows) = search_radio_browser(Some(q.clone()), cc.clone()).await {
+            if let Some(pick) = rows.into_iter().find(|cand| {
+                let ck = normalize_stream_url(&cand.url);
+                !ck.is_empty() && ck != bad_key
+            }) {
+                return Some(pick.url);
+            }
+        }
+    }
+    if cc.is_some() {
+        for q in &queries {
+            if let Ok(rows) = search_radio_browser(Some(q.clone()), None).await {
+                if let Some(pick) = rows.into_iter().find(|cand| {
+                    let ck = normalize_stream_url(&cand.url);
+                    !ck.is_empty() && ck != bad_key
+                }) {
+                    return Some(pick.url);
+                }
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{load_default_stations, normalize_country_name, title_case};
+    use super::{
+        build_heal_queries, load_default_stations, normalize_country_name, normalize_stream_url,
+        title_case,
+    };
+
+    #[test]
+    fn normalizes_stream_urls_and_builds_heal_queries() {
+        assert_eq!(
+            normalize_stream_url("https://www.Example.com:443/live/stream/?listenerid=abc&awparams=1"),
+            normalize_stream_url("http://example.com:80/live/stream")
+        );
+        assert_eq!(
+            normalize_stream_url("http://202.39.43.67:1935/live/RA000080/chunklist.m3u8"),
+            "202.39.43.67:1935/live/ra000080/chunklist.m3u8"
+        );
+        let q = build_heal_queries("POP Radio 91.7 (台北流行音樂廣播)");
+        assert!(q.iter().any(|s| s == "POP Radio 91.7"));
+        assert!(q.iter().any(|s| s == "台北流行音樂廣播"));
+    }
 
     #[test]
     fn normalizes_verbose_countries_and_acronyms() {

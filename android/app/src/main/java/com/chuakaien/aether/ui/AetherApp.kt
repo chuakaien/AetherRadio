@@ -114,6 +114,7 @@ import com.chuakaien.aether.data.QualityTier
 import com.chuakaien.aether.data.SourceKind
 import com.chuakaien.aether.data.Station
 import com.chuakaien.aether.data.StationQuality
+import com.chuakaien.aether.data.StationRepository
 import com.chuakaien.aether.data.StationScope
 import com.chuakaien.aether.data.StationSource
 import com.chuakaien.aether.player.PlaybackStatus
@@ -334,6 +335,7 @@ private fun CarDashboardLayout(
             StationGridSection(
                 modifier = Modifier.weight(1f),
                 stations = state.visibleStations,
+                libraryByStreamKey = state.libraryByStreamKey,
                 favorites = state.favorites,
                 activeStationId = state.playback.station?.id,
                 playbackStatus = state.playback.status,
@@ -558,6 +560,7 @@ private fun PhonePortraitLayout(
                             StationGridSection(
                                 modifier = Modifier.weight(1f),
                                 stations = state.visibleStations,
+                                libraryByStreamKey = state.libraryByStreamKey,
                                 favorites = state.favorites,
                                 activeStationId = state.playback.station?.id,
                                 playbackStatus = state.playback.status,
@@ -1134,6 +1137,7 @@ private fun DiscoverControlsBar(
 private fun StationGridSection(
     modifier: Modifier,
     stations: List<Station>,
+    libraryByStreamKey: Map<String, Station>,
     favorites: Set<String>,
     activeStationId: String?,
     playbackStatus: PlaybackStatus,
@@ -1198,16 +1202,30 @@ private fun StationGridSection(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(stations, key = { it.id }) { station ->
-                        val isActive = station.id == activeStationId
-                        val isFav = station.id in favorites
+                        val matchedLibrary = if (isDiscover) {
+                            libraryByStreamKey[StationRepository.normalizeStreamUrl(station.url)]
+                        } else {
+                            null
+                        }
+                        val effectiveStation = matchedLibrary ?: station
+                        val isActive = effectiveStation.id == activeStationId || station.id == activeStationId
+                        val isFav = effectiveStation.id in favorites
+                        val libraryBadge = matchedLibrary?.let { lib ->
+                            if (lib.name.equals(station.name, ignoreCase = true)) {
+                                "In Library"
+                            } else {
+                                "In Library · ${lib.name}"
+                            }
+                        }
                         StationCard(
                             station = station,
                             isActive = isActive,
                             isPlaying = isActive && playbackStatus == PlaybackStatus.PLAYING,
                             isFavorite = isFav,
                             showSource = true,
-                            onClick = { onPlay(station) },
-                            onToggleFavorite = { onToggleFavorite(station) },
+                            libraryMatchLabel = libraryBadge,
+                            onClick = { onPlay(effectiveStation) },
+                            onToggleFavorite = { onToggleFavorite(effectiveStation) },
                             onDeleteCustom = if (station.custom) ({ onDeleteCustom(station.id) }) else null,
                         )
                     }
@@ -1224,6 +1242,7 @@ private fun StationCard(
     isPlaying: Boolean,
     isFavorite: Boolean,
     showSource: Boolean = false,
+    libraryMatchLabel: String? = null,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDeleteCustom: (() -> Unit)?,
@@ -1351,6 +1370,23 @@ private fun StationCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (libraryMatchLabel != null) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color.White.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                        ) {
+                            Text(
+                                text = libraryMatchLabel,
+                                color = AetherColors.Text,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                     if (src.label.isNotEmpty()) {
                         SourceBadge(kind = src.kind, label = src.label)
                     }

@@ -429,11 +429,11 @@ async fn handle_connection(
     }
 
     let mut upstream_req = client.get(parsed_url.clone());
-    if let Some(r) = range_header {
+    if let Some(ref r) = range_header {
         upstream_req = upstream_req.header("Range", r);
     }
 
-    let resp = match upstream_req.send().await {
+    let mut resp = match upstream_req.send().await {
         Ok(r) => r,
         Err(e) => {
             let msg = format!("Upstream error: {e}");
@@ -441,6 +441,20 @@ async fn handle_connection(
             return Ok(());
         }
     };
+
+    // Some broadcasters (e.g. SomaFM) return 403 to non-browser User-Agents; retry once with a standard UA.
+    if resp.status() == reqwest::StatusCode::FORBIDDEN {
+        let mut retry_req = client.get(parsed_url.clone()).header(
+            reqwest::header::USER_AGENT,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        );
+        if let Some(ref r) = range_header {
+            retry_req = retry_req.header("Range", r);
+        }
+        if let Ok(r2) = retry_req.send().await {
+            resp = r2;
+        }
+    }
 
     let status = resp.status();
     if !status.is_success() {

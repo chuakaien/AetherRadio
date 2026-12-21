@@ -281,24 +281,43 @@ function renderStations() {
     return;
   }
 
-  const savedKeys = isExplore
-    ? new Set(state.stations.flatMap((x) => [x.id, x.url]))
+  const savedById = isExplore ? new Map(state.stations.map((x) => [x.id, x])) : null;
+  const savedByUrl = isExplore
+    ? new Map(
+        state.stations
+          .map((x) => [window.AetherQuality.normalizeStreamUrl(x.url), x])
+          .filter(([k]) => Boolean(k))
+      )
     : null;
 
   grid.innerHTML = list
     .map((st) => {
-      const isActive = activeId === st.id && state.player?.status !== "stopped";
-      const isFav = state.favorites.has(st.id);
-      const isSaved = isExplore && (savedKeys.has(st.id) || savedKeys.has(st.url));
+      const matchedLibrary = isExplore
+        ? savedById.get(st.id) || savedByUrl.get(window.AetherQuality.normalizeStreamUrl(st.url)) || null
+        : null;
+      const effectiveId = matchedLibrary ? matchedLibrary.id : st.id;
+      const isActive =
+        (activeId === st.id || activeId === effectiveId) && state.player?.status !== "stopped";
+      const isFav = state.favorites.has(effectiveId);
+      const isSaved = isExplore && Boolean(matchedLibrary);
 
       const srcMeta = window.AetherQuality.getSourceMeta(st.url, st.homepage);
+      const libHintHtml =
+        matchedLibrary && matchedLibrary.name.toLowerCase() !== st.name.toLowerCase()
+          ? `<span class="src-pill src-saved" title="Already in your library as ${escapeHtml(matchedLibrary.name)}">In Library · ${escapeHtml(matchedLibrary.name)}</span>`
+          : matchedLibrary
+            ? `<span class="src-pill src-saved" title="Already in your library">In Library</span>`
+            : "";
       const srcHtml = `<div class="card-source" title="${escapeHtml(srcMeta.tooltip)}">
+            ${libHintHtml}
             ${srcMeta.label ? `<span class="src-pill src-${srcMeta.kind}">${escapeHtml(srcMeta.label)}</span>` : ""}
             <span class="src-host">${escapeHtml(srcMeta.host)}</span>
           </div>`;
 
       return `
-      <div class="card ${isActive ? "active" : ""}" data-id="${escapeHtml(st.id)}">
+      <div class="card ${isActive ? "active" : ""}" data-id="${escapeHtml(st.id)}"${
+        matchedLibrary ? ` data-lib-id="${escapeHtml(matchedLibrary.id)}"` : ""
+      }>
         <div class="card-head">
           <div class="card-title-wrap">
             <div class="card-name" title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</div>
@@ -308,7 +327,9 @@ function renderStations() {
             ${
               isExplore
                 ? `<button class="mini-action save-btn ${isSaved ? "saved-on" : ""}" data-save="${escapeHtml(st.id)}" title="${
-                    isSaved ? "Saved in Favorites & Library" : "Save & Add to Favorites"
+                    isSaved
+                      ? `Already in library${matchedLibrary ? ` as ${escapeHtml(matchedLibrary.name)}` : ""}`
+                      : "Save & Add to Favorites"
                   }" ${isSaved ? "disabled" : ""}>${isSaved ? "✓" : "+"}</button>`
                 : `<button class="mini-action fav-btn ${isFav ? "fav-on" : ""}" data-fav="${escapeHtml(st.id)}" title="${
                     isFav ? "Remove Favorite" : "Add Favorite"
@@ -337,12 +358,13 @@ function renderStations() {
     card.addEventListener("click", async (e) => {
       if (e.target.closest(".mini-action")) return;
       const id = card.dataset.id;
+      const libId = card.dataset.libId;
       try {
-        if (isExplore) {
+        if (isExplore && !libId) {
           const st = state.exploreStations.find((x) => x.id === id);
           if (st) await invoke("play_external_station", { station: st });
         } else {
-          await invoke("play_station", { stationId: id });
+          await invoke("play_station", { stationId: libId || id });
         }
       } catch (err) {
         showUiError(String(err));

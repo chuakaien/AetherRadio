@@ -618,7 +618,7 @@
     },
     {
       "id": "pop-radio-tw",
-      "name": "POP Radio 91.7",
+      "name": "POP Radio 91.7 (台北流行音樂廣播)",
       "location": "Taipei, TW",
       "country": "TW",
       "language": "Mandarin",
@@ -957,8 +957,8 @@
       "country": "US",
       "language": "English",
       "genre": "Indie / Eclectic",
-      "format": "MP3 128k",
-      "url": "https://kexp-mp3-128.streamguys1.com/kexp128.mp3",
+      "format": "AAC 160k",
+      "url": "https://kexp.streamguys1.com/kexp160.aac",
       "logo": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://kexp.org&size=256"
     },
     {

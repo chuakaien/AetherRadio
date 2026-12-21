@@ -2,6 +2,7 @@ package com.chuakaien.aether.data
 
 import com.chuakaien.aether.ui.NowPlayingFormatter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StationRepositoryTest {
@@ -89,5 +90,24 @@ class StationRepositoryTest {
 
         val empty = NowPlayingFormatter.format(null, null)
         assertEquals("Pick a Station", empty.primary)
+    }
+
+    @Test
+    fun normalizesStreamUrlsAcrossSchemesPortsAndTrackingParams() {
+        assertEquals(
+            StationRepository.normalizeStreamUrl("http://example.com:80/live/stream"),
+            StationRepository.normalizeStreamUrl("https://www.Example.com:443/live/stream/?listenerid=123&awparams=foo"),
+        )
+        assertEquals(
+            "202.39.43.67:1935/live/ra000080/chunklist.m3u8",
+            StationRepository.normalizeStreamUrl("http://202.39.43.67:1935/live/RA000080/chunklist.m3u8"),
+        )
+    }
+
+    @Test
+    fun buildsBilingualAutoHealQueries() {
+        val queries = StationRepository.buildHealQueries("POP Radio 91.7 (台北流行音樂廣播)")
+        assertTrue(queries.contains("POP Radio 91.7"))
+        assertTrue(queries.contains("台北流行音樂廣播"))
     }
 }

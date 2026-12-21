@@ -139,6 +139,13 @@ pub async fn run_icy_watcher<F>(
 ) where
     F: Fn(u64, Option<String>) + Send + Sync + 'static,
 {
+    // Hosts like Gensokyo Radio rate-limit parallel connections from the same IP with HTTP 401;
+    // avoid opening a second metadata-only socket alongside the audio stream proxy.
+    let lower_url = url.to_ascii_lowercase();
+    if lower_url.contains("gensokyoradio.net") {
+        return;
+    }
+
     let Ok(client) = reqwest::Client::builder()
         .user_agent(concat!("AetherRadio/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(8))
@@ -147,7 +154,7 @@ pub async fn run_icy_watcher<F>(
         return;
     };
 
-    let Ok(resp) = client
+    let Ok(mut resp) = client
         .get(&url)
         .header("Icy-MetaData", "1")
         .send()
@@ -155,6 +162,22 @@ pub async fn run_icy_watcher<F>(
     else {
         return;
     };
+
+    if resp.status() == reqwest::StatusCode::FORBIDDEN {
+        let Ok(retry) = client
+            .get(&url)
+            .header("Icy-MetaData", "1")
+            .header(
+                reqwest::header::USER_AGENT,
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            )
+            .send()
+            .await
+        else {
+            return;
+        };
+        resp = retry;
+    }
 
     let Some(metaint) = parse_metaint(resp.headers()) else {
         // HLS or non-ICY stream; fallback polling in libVLC handles metadata if present.
