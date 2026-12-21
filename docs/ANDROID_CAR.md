@@ -3,7 +3,7 @@
 AetherRadio for Android (`android/`) is a native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app engineered specifically for **aftermarket Android car head units** (Android 8.0+ / API 26+) and **Android Auto**, while adapting cleanly to phones.
 
 <p align="center">
-  <img src="screenshots/android-car-dashboard.png" alt="AetherRadio Android Car Split Dashboard" width="760" />
+  <img src="screenshots/android-car-dashboard.png?v=0.12.0" alt="AetherRadio Android Car Split Dashboard" width="760" />
 </p>
 
 ---
