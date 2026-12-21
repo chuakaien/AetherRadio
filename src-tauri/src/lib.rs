@@ -287,9 +287,9 @@ fn apply_dark_titlebar(window: &tauri::WebviewWindow) {
     if let Ok(hwnd) = window.hwnd() {
         let raw_hwnd = hwnd.0 as *mut c_void;
         let dark_mode: i32 = 1;
-        // COLORREF is 0x00BBGGRR: #1C1C1E -> 0x001E1C1C, #F5F5F7 -> 0x00F7F5F5
-        let caption_color: u32 = 0x001E_1C1C;
-        let text_color: u32 = 0x00F7_F5F5;
+        // COLORREF is 0x00BBGGRR: #13151A -> 0x001A1513, #F8FAFC -> 0x00FCFAF8
+        let caption_color: u32 = 0x001A_1513;
+        let text_color: u32 = 0x00FC_FAF8;
         unsafe {
             // DWMWA_USE_IMMERSIVE_DARK_MODE (20)
             let _ = DwmSetWindowAttribute(

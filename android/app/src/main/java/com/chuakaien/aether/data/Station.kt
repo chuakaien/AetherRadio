@@ -132,6 +132,20 @@ object StationSource {
     private val BROADCAST_HOSTS = listOf(
         "streamtheworld.com",
         "streamguys1.com",
+        "revma.com",
+        "ajmide.com",
+        "abc-cdn.net.au",
+        "bbcmedia.co.uk",
+        "nhkworld.jp",
+        "cri.cn",
+        "cbs.co.kr",
+        "ytn.co.kr",
+        "franceinter.fr",
+        "nrjaudio.fm",
+        "axr.online",
+        "ifeng.com",
+        "hndt.com",
+        "cdn77.org",
         "musicradio.com",
         "global.com",
         "bauermedia.co.uk",
@@ -176,6 +190,9 @@ object StationSource {
         "mixlr.com",
         "radioca.st",
         "streamafrica.net",
+        "radioboss.fm",
+        "airtime.pro",
+        "dribbcast.com",
     )
 
     private fun extractHost(rawUrl: String?): String {

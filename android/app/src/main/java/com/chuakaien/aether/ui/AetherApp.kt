@@ -1202,7 +1202,7 @@ private fun StationGridSection(
                             isActive = isActive,
                             isPlaying = isActive && playbackStatus == PlaybackStatus.PLAYING,
                             isFavorite = isFav,
-                            showSource = isDiscover,
+                            showSource = true,
                             onClick = { onPlay(station) },
                             onToggleFavorite = { onToggleFavorite(station) },
                             onDeleteCustom = if (station.custom) ({ onDeleteCustom(station.id) }) else null,

@@ -272,16 +272,14 @@ function renderStations() {
       const isFav = state.favorites.has(st.id);
       const isSaved = isExplore && (savedKeys.has(st.id) || savedKeys.has(st.url));
 
-      const srcMeta = isExplore ? window.AetherQuality.getSourceMeta(st.url, st.homepage) : null;
-      const srcHtml = srcMeta
-        ? `<div class="card-source" title="${escapeHtml(srcMeta.tooltip)}">
+      const srcMeta = window.AetherQuality.getSourceMeta(st.url, st.homepage);
+      const srcHtml = `<div class="card-source" title="${escapeHtml(srcMeta.tooltip)}">
             ${srcMeta.label ? `<span class="src-pill src-${srcMeta.kind}">${escapeHtml(srcMeta.label)}</span>` : ""}
             <span class="src-host">${escapeHtml(srcMeta.host)}</span>
-          </div>`
-        : "";
+          </div>`;
 
       return `
-      <div class="card ${isExplore ? "is-discover" : ""} ${isActive ? "active" : ""}" data-id="${escapeHtml(st.id)}">
+      <div class="card ${isActive ? "active" : ""}" data-id="${escapeHtml(st.id)}">
         <div class="card-head">
           <div class="card-title-wrap">
             <div class="card-name" title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</div>
