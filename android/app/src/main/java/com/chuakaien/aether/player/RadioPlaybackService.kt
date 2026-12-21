@@ -693,7 +693,7 @@ class RadioPlaybackService : MediaLibraryService() {
                 .setTitle(track ?: st.name)
                 .setArtist(if (track != null) st.name else "${st.location} • ${st.genre}")
                 .setSubtitle(st.location)
-                .setAlbumTitle("Aether")
+                .setAlbumTitle("AetherRadio")
                 .setDisplayTitle(track ?: st.name)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
             if (art != null) {
@@ -771,7 +771,7 @@ class RadioPlaybackService : MediaLibraryService() {
                 .setMediaId(ROOT_ID)
                 .setMediaMetadata(
                     MediaMetadata.Builder()
-                        .setTitle("Aether")
+                        .setTitle("AetherRadio")
                         .setIsBrowsable(true)
                         .setIsPlayable(false)
                         .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -1035,7 +1035,7 @@ class RadioPlaybackService : MediaLibraryService() {
                         .setTitle(station.name)
                         .setArtist("${station.location} • ${station.genre}")
                         .setSubtitle(station.location)
-                        .setAlbumTitle("Aether")
+                        .setAlbumTitle("AetherRadio")
                         .setIsBrowsable(false)
                         .setIsPlayable(true)
                         .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)

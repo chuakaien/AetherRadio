@@ -143,9 +143,9 @@ fn emit_player_state(app: &AppHandle, state: &AppState) {
     let _ = app.emit("player-state", &snap);
     if let Some(tray) = app.tray_by_id("main-tray") {
         let tip = match (&snap.station, &snap.now_playing) {
-            (Some(st), Some(np)) => format!("Aether — {} • {}", st.name, np),
-            (Some(st), None) => format!("Aether — {} ({})", st.name, st.location),
-            _ => "Aether".to_string(),
+            (Some(st), Some(np)) => format!("AetherRadio — {} • {}", st.name, np),
+            (Some(st), None) => format!("AetherRadio — {} ({})", st.name, st.location),
+            _ => "AetherRadio".to_string(),
         };
         let _ = tray.set_tooltip(Some(&tip));
     }
@@ -899,7 +899,7 @@ async fn install_app_update(
 }
 
 fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show_main", "Open Aether", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show_main", "Open AetherRadio", true, None::<&str>)?;
     let widget_item =
         MenuItem::with_id(app, "toggle_widget", "Toggle Now Playing Widget", true, None::<&str>)?;
     let reset_widget_item =
@@ -917,7 +917,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
         quick_sub.append(&item)?;
     }
 
-    let quit_item = MenuItem::with_id(app, "quit", "Quit Aether", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit AetherRadio", true, None::<&str>)?;
 
     let menu = Menu::with_items(
         app,
@@ -938,7 +938,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
     let icon = app.default_window_icon().cloned();
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
-        .tooltip("Aether")
+        .tooltip("AetherRadio")
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| {
             let id = event.id().as_ref().to_string();
@@ -1244,7 +1244,7 @@ pub fn run() {
             install_app_update,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Aether")
+        .expect("error while building AetherRadio")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {

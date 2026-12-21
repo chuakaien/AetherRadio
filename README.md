@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128.png" alt="Aether icon" width="88" height="88" />
+<img src="src-tauri/icons/128x128.png" alt="AetherRadio icon" width="88" height="88" />
 
-# Aether
+# AetherRadio
 
 **A sleek, lightweight internet radio player for Windows, macOS & Android.**
 
-[![CI](https://github.com/chuakaien/aether/actions/workflows/ci.yml/badge.svg)](https://github.com/chuakaien/aether/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/chuakaien/aether?color=fa233b&label=release)](https://github.com/chuakaien/aether/releases/latest)
+[![CI](https://github.com/chuakaien/AetherRadio/actions/workflows/ci.yml/badge.svg)](https://github.com/chuakaien/AetherRadio/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/chuakaien/AetherRadio?color=38bdf8&label=release)](https://github.com/chuakaien/AetherRadio/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20macOS-1c1c1e)](#downloads)
 [![Stations](https://img.shields.io/badge/catalog-108%20verified%20stations-30d158)](docs/STATIONS.md)
@@ -20,7 +20,7 @@
 
 ## Overview
 
-**Aether** brings a refined, distraction-free dark listening experience to both your desktop and your car dashboard—powered by a single, live-verified **108-station** global catalog ([`stations.json`](stations.json)) plus on-demand access to **45,000+ stations** via [Radio Browser](https://www.radio-browser.info/).
+**AetherRadio** brings a refined, distraction-free dark listening experience to both your desktop and your car dashboard—powered by a single, live-verified **108-station** global catalog ([`stations.json`](stations.json)) plus on-demand access to **45,000+ stations** via [Radio Browser](https://www.radio-browser.info/).
 
 - **Android (`android/`):** Native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app with adaptive layouts for phones, car head units, and Android Auto. Zero external dependencies required.
 - **Desktop (`src/` + `src-tauri/`):** Fast, minimal **Rust + Tauri v2** desktop app for **Windows & macOS (Apple Silicon + Intel)** with built-in WebView + `hls.js` playback, a floating always-on-top mini widget, and menu bar / system tray quick-tune controls. Zero external dependencies required.
@@ -32,30 +32,30 @@
 ### Android Car Split Dashboard (Landscape)
 
 <p align="center">
-  <img src="docs/screenshots/android-car-dashboard.png" alt="Aether Android Car Split Dashboard" width="760" />
+  <img src="docs/screenshots/android-car-dashboard.png" alt="AetherRadio Android Car Split Dashboard" width="760" />
 </p>
 
 ### Android Phone & Expanded Now Playing
 
 <p align="center">
-  <img src="docs/screenshots/android-phone.png" alt="Aether Android Phone Station Browser" width="270" />
+  <img src="docs/screenshots/android-phone.png" alt="AetherRadio Android Phone Station Browser" width="270" />
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/android-now-playing.png" alt="Aether Android Expanded Now Playing" width="270" />
+  <img src="docs/screenshots/android-now-playing.png" alt="AetherRadio Android Expanded Now Playing" width="270" />
 </p>
 
 ---
 
 ## Downloads
 
-Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/aether/releases/latest):
+Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/AetherRadio/releases/latest):
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Aether-v0.11.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Aether-v0.11.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `Aether-v0.11.0-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `AetherRadio-v0.12.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `AetherRadio-v0.12.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `AetherRadio-v0.12.0-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `AetherRadio.app` into Applications—no VLC required. See first-launch note below. |
 
-> **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify Aether.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/Aether.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
+> **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify AetherRadio.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/AetherRadio.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 
 ---
 
@@ -77,7 +77,7 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 ## Audio Quality Tiers
 
-Each station card displays a quality pill formatted as **`<Tier> · <Format>`** (for example `HD · AAC 320k` or `Std · AAC+ 64k`). Because modern codecs like **AAC+ (HE-AAC)** sound far better at lower bitrates than older **MP3** streams, Aether ranks stations using an **MP3-equivalent score** (`bitrate × codec efficiency`) rather than raw `kbps` alone:
+Each station card displays a quality pill formatted as **`<Tier> · <Format>`** (for example `HD · AAC 320k` or `Std · AAC+ 64k`). Because modern codecs like **AAC+ (HE-AAC)** sound far better at lower bitrates than older **MP3** streams, AetherRadio ranks stations using an **MP3-equivalent score** (`bitrate × codec efficiency`) rather than raw `kbps` alone:
 
 ### Tier Breakdown
 
@@ -152,11 +152,11 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 
 Contributions are welcome—especially **station catalog updates**, broken stream fixes, and platform improvements!
 
-- Spot a dead stream or want a station added? Open a [**Station Request / Fix**](https://github.com/chuakaien/aether/issues/new?template=station_request.yml) issue or edit [`stations.json`](stations.json) directly.
+- Spot a dead stream or want a station added? Open a [**Station Request / Fix**](https://github.com/chuakaien/AetherRadio/issues/new?template=station_request.yml) issue or edit [`stations.json`](stations.json) directly.
 - Read [**`CONTRIBUTING.md`**](CONTRIBUTING.md) for development guidelines and pull request checks.
 
 ---
 
 ## License
 
-Aether is open-source software licensed under the [**MIT License**](LICENSE).
+AetherRadio is open-source software licensed under the [**MIT License**](LICENSE).

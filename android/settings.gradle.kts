@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AetherAndroid"
+rootProject.name = "AetherRadioAndroid"
 include(":app")

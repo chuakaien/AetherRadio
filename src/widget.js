@@ -69,7 +69,7 @@ function render(p) {
   }
 
   if (!p.station) {
-    stEl.textContent = "Aether";
+    stEl.textContent = "AetherRadio";
     tagsEl.innerHTML = "";
     trackEl.textContent = "Select a station to play";
     trackEl.classList.add("idle");

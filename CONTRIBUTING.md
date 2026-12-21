@@ -1,6 +1,6 @@
-# Contributing to Aether
+# Contributing to AetherRadio
 
-Thank you for your interest in contributing to **Aether**! Whether you're fixing a broken stream URL, adding a great radio station, or improving the Android or Desktop apps, your help is appreciated.
+Thank you for your interest in contributing to **AetherRadio**! Whether you're fixing a broken stream URL, adding a great radio station, or improving the Android or Desktop apps, your help is appreciated.
 
 ---
 

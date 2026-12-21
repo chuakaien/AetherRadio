@@ -592,7 +592,7 @@ async function init() {
 
     updateProgressWrap.hidden = true;
     if (info.has_update) {
-      el("updateDialogTitle").textContent = `Aether v${info.latest_version} Available`;
+      el("updateDialogTitle").textContent = `AetherRadio v${info.latest_version} Available`;
       tagEl.textContent = `v${info.current_version} → v${info.latest_version}`;
       const sizeMb = info.asset_size ? ` (${(info.asset_size / 1048576).toFixed(1)} MB)` : "";
       notesEl.textContent =
@@ -612,7 +612,7 @@ async function init() {
     } else {
       el("updateDialogTitle").textContent = "You're Up to Date";
       tagEl.textContent = `v${info.current_version}`;
-      notesEl.textContent = `Aether v${info.current_version} is the latest available release.`;
+      notesEl.textContent = `AetherRadio v${info.current_version} is the latest available release.`;
       updateActionBtn.hidden = true;
       updateActionBtn.disabled = true;
       if (el("updateDot")) el("updateDot").hidden = true;
@@ -639,7 +639,7 @@ async function init() {
         if (el("updateDot")) el("updateDot").hidden = false;
         const banner = el("updateBanner");
         if (banner && !interactive) {
-          el("updateBannerMsg").textContent = `Aether v${info.latest_version} is available (you have v${info.current_version}).`;
+          el("updateBannerMsg").textContent = `AetherRadio v${info.latest_version} is available (you have v${info.current_version}).`;
           banner.hidden = false;
         }
       }

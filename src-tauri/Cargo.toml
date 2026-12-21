@@ -1,6 +1,6 @@
 [package]
 name = "aether"
-version = "0.11.0"
+version = "0.12.0"
 description = "Lightweight cross-platform internet radio player for Windows, macOS, and Android"
 authors = ["chuakaien"]
 edition = "2021"

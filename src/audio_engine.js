@@ -571,7 +571,7 @@
       navigator.mediaSession.metadata = new MediaMetadata({
         title: player.now_playing || st.name,
         artist: player.now_playing ? st.name : st.location,
-        album: "Aether",
+        album: "AetherRadio",
         artwork,
       });
     }

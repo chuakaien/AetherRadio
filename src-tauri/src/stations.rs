@@ -231,7 +231,7 @@ pub async fn search_radio_browser(
     country_code: Option<String>,
 ) -> Result<Vec<Station>, String> {
     let client = reqwest::Client::builder()
-        .user_agent(concat!("Aether/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("AetherRadio/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| e.to_string())?;

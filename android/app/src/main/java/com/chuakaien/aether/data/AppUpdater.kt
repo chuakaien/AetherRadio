@@ -47,7 +47,7 @@ private data class GhRelease(
 object AppUpdater {
 
     private const val LATEST_RELEASE_API =
-        "https://api.github.com/repos/chuakaien/aether/releases/latest"
+        "https://api.github.com/repos/chuakaien/AetherRadio/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 

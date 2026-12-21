@@ -21,4 +21,4 @@ Every built-in stream in [`stations.json`](../stations.json) is live-verified fo
 - **Windows:** Click **`+ Add Station`** in the top bar. Saved in `%APPDATA%\com.chuakaien.aether\custom_stations.json`.
 - **Android:** Tap **`+`** in the control dock (landscape) or top bar (portrait). Saved in internal app storage (`custom_stations.json`).
 - **From Discover:** Star or save any station from Radio Browser search to add it permanently to your library.
-- **Contribute to the built-in catalog:** Open a [Station Request](https://github.com/chuakaien/aether/issues/new?template=station_request.yml) or submit a PR editing [`stations.json`](../stations.json).
+- **Contribute to the built-in catalog:** Open a [Station Request](https://github.com/chuakaien/AetherRadio/issues/new?template=station_request.yml) or submit a PR editing [`stations.json`](../stations.json).

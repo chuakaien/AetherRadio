@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
     private fun openOverlayPermissionSettings() {
         Toast.makeText(
             this,
-            "Enable \"Display over other apps\" for Aether to float over Maps",
+            "Enable \"Display over other apps\" for AetherRadio to float over Maps",
             Toast.LENGTH_LONG,
         ).show()
         val intent = Intent(

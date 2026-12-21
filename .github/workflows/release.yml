@@ -60,7 +60,7 @@ jobs:
       - name: Stage Android artifact
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/Aether-${{ steps.meta.outputs.tag }}-android.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/AetherRadio-${{ steps.meta.outputs.tag }}-android.apk"
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v4
@@ -110,7 +110,7 @@ jobs:
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
           New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-          Copy-Item "src-tauri\target\release\aether.exe" "dist\Aether-$tag-windows-x64.exe"
+          Copy-Item "src-tauri\target\release\aether.exe" "dist\AetherRadio-$tag-windows-x64.exe"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
@@ -182,7 +182,7 @@ jobs:
         run: |
           mkdir -p dist
           DMG_PATH=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -n 1)
-          cp "$DMG_PATH" "dist/Aether-${{ steps.meta.outputs.tag }}-macos-universal.dmg"
+          cp "$DMG_PATH" "dist/AetherRadio-${{ steps.meta.outputs.tag }}-macos-universal.dmg"
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
@@ -217,6 +217,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: Aether ${{ steps.meta.outputs.tag }}
+          name: AetherRadio ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           files: release-assets/*

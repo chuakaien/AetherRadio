@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
 use url::Url;
 
-const LATEST_RELEASE_API: &str = "https://api.github.com/repos/chuakaien/aether/releases/latest";
-const USER_AGENT: &str = concat!("Aether/", env!("CARGO_PKG_VERSION"));
+const LATEST_RELEASE_API: &str = "https://api.github.com/repos/chuakaien/AetherRadio/releases/latest";
+const USER_AGENT: &str = concat!("AetherRadio/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdateInfo {
@@ -374,7 +374,7 @@ async fn install_windows(
         current_exe
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("Aether.exe")
+            .unwrap_or("AetherRadio.exe")
     ));
     let can_stage_in_place = std::fs::OpenOptions::new()
         .create(true)
@@ -412,7 +412,7 @@ async fn install_windows(
         });
     }
 
-    emit_progress(app, "installing", 100, 100, "Applying update & restarting Aether...");
+    emit_progress(app, "installing", 100, 100, "Applying update & restarting AetherRadio...");
 
     let pid = std::process::id();
     let script_path = std::env::temp_dir().join(format!("aether_self_update_{pid}.cmd"));
@@ -445,11 +445,11 @@ async fn install_windows(
         .spawn()
         .map_err(|e| format!("Failed to launch update helper: {e}"))?;
 
-    emit_progress(app, "restarting", 100, 100, "Restarting Aether...");
+    emit_progress(app, "restarting", 100, 100, "Restarting AetherRadio...");
 
     Ok(InstallOutcome {
         restarted: true,
-        message: "Update verified! Restarting Aether...".to_string(),
+        message: "Update verified! Restarting AetherRadio...".to_string(),
     })
 }
 
@@ -486,13 +486,13 @@ async fn install_macos(
         "ready",
         100,
         100,
-        "DMG opened — drag Aether.app into Applications to finish updating.",
+        "DMG opened — drag AetherRadio.app into Applications to finish updating.",
     );
 
     Ok(InstallOutcome {
         restarted: false,
         message: format!(
-            "Verified & opened {safe_name}. Drag Aether.app into Applications to complete the update."
+            "Verified & opened {safe_name}. Drag AetherRadio.app into Applications to complete the update."
         ),
     })
 }
@@ -533,7 +533,7 @@ mod tests {
     #[test]
     fn validates_trusted_github_urls() {
         assert!(is_trusted_download_url(
-            "https://github.com/chuakaien/aether/releases/download/v0.8.0/Aether-v0.8.0-windows-x64.exe"
+            "https://github.com/chuakaien/AetherRadio/releases/download/v0.12.0/AetherRadio-v0.12.0-windows-x64.exe"
         ));
         assert!(is_trusted_download_url(
             "https://objects.githubusercontent.com/github-production-release-asset-2e65be/file"

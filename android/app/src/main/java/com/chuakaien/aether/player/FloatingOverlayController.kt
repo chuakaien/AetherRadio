@@ -210,7 +210,7 @@ class FloatingOverlayController(
             bubbleIcon?.visibility = View.VISIBLE
         }
 
-        stationTitle?.text = station?.name ?: "Aether"
+        stationTitle?.text = station?.name ?: "AetherRadio"
         val subtitle = when {
             state.errorMessage != null -> state.errorMessage
             !state.nowPlaying.isNullOrBlank() -> state.nowPlaying

@@ -641,7 +641,7 @@ private fun BrandMark() {
                 ),
         )
         Text(
-            text = "Aether",
+            text = "AetherRadio",
             color = AetherColors.Text,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -2018,7 +2018,7 @@ private fun UpdateAvailableBanner(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "Aether v$version available",
+                text = "AetherRadio v$version available",
                 color = AetherColors.Text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -2096,7 +2096,7 @@ private fun CarSettingsDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Auto-resume on launch", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "Resume your last radio station automatically when Aether opens.",
+                            "Resume your last radio station automatically when AetherRadio opens.",
                             color = AetherColors.Muted,
                             fontSize = 12.sp,
                         )
@@ -2140,7 +2140,7 @@ private fun CarSettingsDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Keep screen awake while playing", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "Prevents the head unit screen from dimming while Aether is visible.",
+                            "Prevents the head unit screen from dimming while AetherRadio is visible.",
                             color = AetherColors.Muted,
                             fontSize = 12.sp,
                         )
@@ -2279,7 +2279,7 @@ private fun CarSettingsDialog(
                             Text(
                                 text = when {
                                     updateState.downloading -> "Downloading v${info.latestVersion}..."
-                                    ready -> "Install Aether v${info.latestVersion}"
+                                    ready -> "Install AetherRadio v${info.latestVersion}"
                                     else -> "Download & Update to v${info.latestVersion}"
                                 },
                                 fontWeight = FontWeight.SemiBold,
@@ -2323,7 +2323,7 @@ private fun CarSettingsDialog(
                 }
 
                 Text(
-                    text = "Aether v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
+                    text = "AetherRadio v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
                     color = AetherColors.Muted,
                     fontSize = 11.sp,
                 )

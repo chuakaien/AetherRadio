@@ -365,7 +365,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
                     error = null,
                     dismissedBanner = if (interactive) false else _updateState.value.dismissedBanner,
                     statusMessage = when {
-                        info.hasUpdate -> "Aether v${info.latestVersion} is available."
+                        info.hasUpdate -> "AetherRadio v${info.latestVersion} is available."
                         interactive -> "You're up to date (v${info.currentVersion})."
                         else -> null
                     },
@@ -440,7 +440,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     private fun triggerApkInstall(context: Context, apkFile: File) {
         if (!AppUpdater.canRequestPackageInstalls(context)) {
             _updateState.value = _updateState.value.copy(
-                statusMessage = "Allow \"Install unknown apps\" for Aether, then tap Install APK.",
+                statusMessage = "Allow \"Install unknown apps\" for AetherRadio, then tap Install APK.",
             )
             runCatching {
                 context.startActivity(AppUpdater.buildInstallUnknownAppsIntent(context))
