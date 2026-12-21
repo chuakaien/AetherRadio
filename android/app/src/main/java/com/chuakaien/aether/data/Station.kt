@@ -1,6 +1,7 @@
 package com.chuakaien.aether.data
 
 import kotlinx.serialization.Serializable
+import java.net.URI
 
 @Serializable
 data class Station(
@@ -12,6 +13,7 @@ data class Station(
     val genre: String,
     val format: String,
     val url: String,
+    val homepage: String? = null,
     val custom: Boolean = false,
     val top40: Boolean = false,
 ) {
@@ -88,5 +90,140 @@ object StationQuality {
             QualityTier.LOW -> "Low"
         }
         return FormatMeta(tier = tier, label = label, raw = raw)
+    }
+}
+
+enum class SourceKind { DIRECT, BROADCAST, IHEART, RELAY, WEB }
+
+data class SourceMeta(
+    val kind: SourceKind,
+    val label: String,
+    val host: String,
+)
+
+object StationSource {
+    private val IPV4_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+    private val FALLBACK_HOST_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://(?:[^@/]+@)?(\\[[^\\]]+]|[^/:?#]+)")
+
+    private val MULTI_PART_TLDS = setOf(
+        "co.uk",
+        "org.uk",
+        "gov.uk",
+        "com.au",
+        "net.au",
+        "org.au",
+        "com.sg",
+        "com.my",
+        "com.hk",
+        "com.tw",
+        "co.jp",
+        "or.jp",
+        "co.kr",
+        "co.nz",
+        "com.cn",
+    )
+
+    private val IHEART_HOSTS = listOf(
+        "ihrhls.com",
+        "iheart.com",
+        "ais-arn.streamguys1.com",
+    )
+
+    private val BROADCAST_HOSTS = listOf(
+        "streamtheworld.com",
+        "streamguys1.com",
+        "musicradio.com",
+        "global.com",
+        "bauermedia.co.uk",
+        "mediaworks.nz",
+        "radiofrance.fr",
+        "akamaized.net",
+        "fastly.net",
+        "bbci.co.uk",
+        "bbc.co.uk",
+        "abc.net.au",
+        "npr.org",
+        "rthk.hk",
+        "nhk.or.jp",
+        "qingting.fm",
+        "smg.cn",
+        "mediacorp.sg",
+        "astro.com.my",
+        "audacy.com",
+        "swr.de",
+        "kexp.org",
+        "kcrw.com",
+        "somafm.com",
+        "radioparadise.com",
+    )
+
+    private val RELAY_HOSTS = listOf(
+        "zeno.fm",
+        "zenoradio.com",
+        "myradiostream.com",
+        "radioking.com",
+        "radiojar.com",
+        "laut.fm",
+        "rcast.net",
+        "shoutcast.com",
+        "streema.com",
+        "listen2myradio.com",
+        "caster.fm",
+        "radio.co",
+        "voscast.com",
+        "streamerr.co",
+        "fastcast4u.com",
+        "mixlr.com",
+        "radioca.st",
+        "streamafrica.net",
+    )
+
+    private fun extractHost(rawUrl: String?): String {
+        val trimmed = rawUrl?.trim().orEmpty()
+        if (trimmed.isEmpty()) return ""
+        val parsed = runCatching { URI(trimmed).host }.getOrNull()
+        val rawHost = parsed?.takeIf { it.isNotBlank() }
+            ?: FALLBACK_HOST_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
+            ?: return ""
+        return rawHost.lowercase().removePrefix("www.")
+    }
+
+    private fun rootDomain(host: String): String {
+        if (host.isEmpty()) return ""
+        val parts = host.split('.').filter { it.isNotEmpty() }
+        if (parts.size <= 2) return host
+        val last2 = parts.takeLast(2).joinToString(".")
+        return if (last2 in MULTI_PART_TLDS && parts.size >= 3) {
+            parts.takeLast(3).joinToString(".")
+        } else {
+            last2
+        }
+    }
+
+    private fun matchesAny(host: String, list: List<String>): Boolean =
+        list.any { entry -> host == entry || host.endsWith(".$entry") }
+
+    private fun isIpHost(host: String): Boolean =
+        IPV4_REGEX.matches(host) || host.contains(':')
+
+    fun parse(url: String, homepage: String? = null): SourceMeta {
+        val host = extractHost(url)
+        if (host.isEmpty()) {
+            return SourceMeta(SourceKind.WEB, "", "stream")
+        }
+        val homeHost = extractHost(homepage)
+        val hostRoot = rootDomain(host)
+        val homeRoot = rootDomain(homeHost)
+
+        return when {
+            matchesAny(host, IHEART_HOSTS) -> SourceMeta(SourceKind.IHEART, "iHeart", host)
+            homeRoot.isNotEmpty() && hostRoot == homeRoot && !isIpHost(host) ->
+                SourceMeta(SourceKind.DIRECT, "Direct", host)
+            isIpHost(host) || matchesAny(host, RELAY_HOSTS) ->
+                SourceMeta(SourceKind.RELAY, "Relay", host)
+            matchesAny(host, BROADCAST_HOSTS) ->
+                SourceMeta(SourceKind.BROADCAST, "Broadcast", host)
+            else -> SourceMeta(SourceKind.WEB, "", host)
+        }
     }
 }

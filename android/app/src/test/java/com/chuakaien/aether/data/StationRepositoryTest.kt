@@ -40,4 +40,30 @@ class StationRepositoryTest {
         assertEquals(QualityTier.LOW, StationQuality.parse("AAC 48k").tier)
         assertEquals(StationScope.FAVORITES, StationScope.entries.first())
     }
+
+    @Test
+    fun classifiesDiscoverStationSources() {
+        val ihr = StationSource.parse("https://stream.revma.ihrhls.com/zc185", "https://kiisfm.iheart.com")
+        assertEquals(SourceKind.IHEART, ihr.kind)
+        assertEquals("iHeart", ihr.label)
+
+        val direct = StationSource.parse("https://live.abc.net.au/stream.aac", "https://www.abc.net.au/triplej")
+        assertEquals(SourceKind.DIRECT, direct.kind)
+        assertEquals("Direct", direct.label)
+
+        val broadcast = StationSource.parse("https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95AAC.aac", "https://www.melisten.sg")
+        assertEquals(SourceKind.BROADCAST, broadcast.kind)
+        assertEquals("Broadcast", broadcast.label)
+
+        val relay = StationSource.parse("https://stream.zeno.fm/abc123", "https://example.org")
+        assertEquals(SourceKind.RELAY, relay.kind)
+        assertEquals("Relay", relay.label)
+
+        val ipRelay = StationSource.parse("http://198.51.100.42:8000/live", "https://198.51.100.42")
+        assertEquals(SourceKind.RELAY, ipRelay.kind)
+
+        val web = StationSource.parse("https://ice.customradio.example/live.mp3", "https://other-site.example")
+        assertEquals(SourceKind.WEB, web.kind)
+        assertEquals("ice.customradio.example", web.host)
+    }
 }

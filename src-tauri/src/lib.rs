@@ -36,6 +36,7 @@ pub struct PlayerSnapshot {
     pub stream_kbs: Option<f32>,
     pub stream_kbps: Option<u32>,
     pub read_bytes: u64,
+    pub leveler_db: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -92,6 +93,7 @@ struct InnerState {
     stream_kbs: Option<f32>,
     stream_kbps: Option<u32>,
     read_bytes: u64,
+    leveler_db: Option<f32>,
     session_id: u64,
     widget_positioned: bool,
     widget_save_seq: u64,
@@ -118,6 +120,11 @@ impl AppState {
             stream_kbs: guard.stream_kbs,
             stream_kbps: guard.stream_kbps,
             read_bytes: guard.read_bytes,
+            leveler_db: if guard.settings.auto_level {
+                guard.leveler_db
+            } else {
+                None
+            },
         }
     }
 }
@@ -188,6 +195,7 @@ async fn start_station_playback(
         guard.stream_kbs = None;
         guard.stream_kbps = None;
         guard.read_bytes = 0;
+        guard.leveler_db = if guard.settings.auto_level { Some(0.0) } else { None };
         guard.session_id = sid;
         guard.settings.last_station_id = Some(station.id.clone());
         save_settings(app, &guard.settings);
@@ -485,6 +493,7 @@ async fn toggle_play_pause(
                 let mut guard = state.inner.lock().unwrap();
                 guard.status = "paused".to_string();
                 guard.stream_kbs = None;
+                guard.leveler_db = None;
             }
             emit_player_state(&app, &state);
             Ok(state.snapshot())
@@ -563,6 +572,7 @@ async fn stop_playback(app: AppHandle, state: State<'_, AppState>) -> Result<Pla
         guard.stream_kbs = None;
         guard.stream_kbps = None;
         guard.read_bytes = 0;
+        guard.leveler_db = None;
         guard.session_id = next_sid;
     }
     emit_player_state(&app, &state);
@@ -662,6 +672,39 @@ fn report_audio_state(
                 }
             }
             updated
+        }
+    };
+    if changed {
+        emit_player_state(&app, &state);
+    }
+}
+
+#[tauri::command]
+fn report_leveler_gain(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: u64,
+    leveler_db: Option<f32>,
+) {
+    let normalized = leveler_db
+        .filter(|v| v.is_finite())
+        .map(|v| (v * 10.0).round() / 10.0);
+    let changed = {
+        let mut guard = state.inner.lock().unwrap();
+        if guard.session_id != session_id {
+            false
+        } else {
+            let next = if guard.settings.auto_level {
+                normalized
+            } else {
+                None
+            };
+            if guard.leveler_db != next {
+                guard.leveler_db = next;
+                true
+            } else {
+                false
+            }
         }
     };
     if changed {
@@ -791,6 +834,9 @@ fn update_settings(
         }
         if let Some(al) = auto_level {
             guard.settings.auto_level = al;
+            if !al {
+                guard.leveler_db = None;
+            }
             emit_level = Some(al);
         }
         save_settings(&app, &guard.settings);
@@ -798,6 +844,7 @@ fn update_settings(
     };
     if let Some(enabled) = emit_level {
         emit_audio_cmd(&app, AudioCommand::AutoLevel { enabled });
+        emit_player_state(&app, &state);
     }
     updated
 }
@@ -994,6 +1041,7 @@ pub fn run() {
             stream_kbs: None,
             stream_kbps: None,
             read_bytes: 0,
+            leveler_db: None,
             session_id: 0,
             widget_positioned: false,
             widget_save_seq: 0,
@@ -1182,6 +1230,7 @@ pub fn run() {
             set_volume,
             set_mute,
             report_audio_state,
+            report_leveler_gain,
             report_now_playing,
             toggle_favorite,
             add_custom_station,

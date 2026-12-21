@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -100,12 +101,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chuakaien.aether.BuildConfig
 import com.chuakaien.aether.data.QualityTier
+import com.chuakaien.aether.data.SourceKind
 import com.chuakaien.aether.data.Station
 import com.chuakaien.aether.data.StationQuality
 import com.chuakaien.aether.data.StationScope
+import com.chuakaien.aether.data.StationSource
 import com.chuakaien.aether.player.PlaybackStatus
 import com.chuakaien.aether.player.PlaybackUiState
 import com.chuakaien.aether.ui.theme.AetherColors
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val DISCOVER_COUNTRIES = listOf(
     "ALL" to "Global",
@@ -647,14 +652,16 @@ private fun CarNowPlayingDock(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
+                            StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                        }
+                        if (playback.isActive && (playback.streamKbs != null || playback.levelerDb != null)) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                if (playback.isActive && playback.streamKbs != null) {
-                                    LiveSpeedPill(streamKbs = playback.streamKbs)
-                                }
-                                StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                                playback.streamKbs?.let { LiveSpeedPill(streamKbs = it) }
+                                playback.levelerDb?.let { LevelerPill(levelerDb = it) }
                             }
                         }
                     } else {
@@ -681,6 +688,9 @@ private fun CarNowPlayingDock(
                                     if (playback.isActive && playback.streamKbs != null) {
                                         LiveSpeedPill(streamKbs = playback.streamKbs)
                                     }
+                                }
+                                if (playback.isActive && playback.levelerDb != null) {
+                                    LevelerPill(levelerDb = playback.levelerDb)
                                 }
                                 Text(
                                     text = station?.name ?: "Pick a Station",
@@ -1205,6 +1215,7 @@ private fun StationGridSection(
                             isActive = isActive,
                             isPlaying = isActive && playbackStatus == PlaybackStatus.PLAYING,
                             isFavorite = isFav,
+                            showSource = isDiscover,
                             onClick = { onPlay(station) },
                             onToggleFavorite = { onToggleFavorite(station) },
                             onDeleteCustom = if (station.custom) ({ onDeleteCustom(station.id) }) else null,
@@ -1222,6 +1233,7 @@ private fun StationCard(
     isActive: Boolean,
     isPlaying: Boolean,
     isFavorite: Boolean,
+    showSource: Boolean = false,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDeleteCustom: (() -> Unit)?,
@@ -1338,7 +1350,56 @@ private fun StationCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 QualityPill(formatStr = station.format)
             }
+
+            if (showSource) {
+                val src = remember(station.url, station.homepage) {
+                    StationSource.parse(station.url, station.homepage)
+                }
+                HorizontalDivider(color = AetherColors.Border)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (src.label.isNotEmpty()) {
+                        SourceBadge(kind = src.kind, label = src.label)
+                    }
+                    Text(
+                        text = src.host,
+                        color = AetherColors.Muted,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SourceBadge(kind: SourceKind, label: String) {
+    val (bg, fg) = when (kind) {
+        SourceKind.DIRECT -> AetherColors.QualityHighBg to AetherColors.QualityHighText
+        SourceKind.BROADCAST -> AetherColors.QualityStdBg to AetherColors.QualityStdText
+        SourceKind.IHEART -> AetherColors.AccentSoft to AetherColors.AccentText
+        SourceKind.RELAY -> AetherColors.WarningBg to AetherColors.Warning
+        SourceKind.WEB -> Color.White.copy(alpha = 0.08f) to AetherColors.Muted
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = bg,
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+        )
     }
 }
 
@@ -1430,6 +1491,9 @@ private fun ExpandedNowPlayingDialog(
                         StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
                         if (playback.isActive && playback.streamKbs != null) {
                             LiveSpeedPill(streamKbs = playback.streamKbs)
+                        }
+                        if (playback.isActive && playback.levelerDb != null) {
+                            LevelerPill(levelerDb = playback.levelerDb)
                         }
                     }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
@@ -1566,6 +1630,50 @@ private fun LiveSpeedPill(streamKbs: Float) {
                 maxLines = 1,
             )
         }
+    }
+}
+
+@Composable
+private fun LevelerPill(levelerDb: Float) {
+    val rounded = (levelerDb * 10f).roundToInt() / 10f
+    val isFlat = abs(rounded) < 0.15f
+    val isBoost = rounded > 0f && !isFlat
+    val label = if (isFlat) {
+        "LVL 0.0 dB"
+    } else {
+        val sign = if (rounded > 0f) "+" else ""
+        String.format(java.util.Locale.US, "LVL %s%.1f dB", sign, rounded)
+    }
+    val (bg, border, fg) = when {
+        isFlat -> Triple(
+            Color.White.copy(alpha = 0.07f),
+            Color.White.copy(alpha = 0.14f),
+            AetherColors.Muted,
+        )
+        isBoost -> Triple(
+            AetherColors.QualityStdBg,
+            AetherColors.QualityStdText.copy(alpha = 0.35f),
+            AetherColors.QualityStdText,
+        )
+        else -> Triple(
+            AetherColors.WarningBg,
+            AetherColors.Warning.copy(alpha = 0.35f),
+            AetherColors.Warning,
+        )
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = bg,
+        border = BorderStroke(1.dp, border),
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 

@@ -23,6 +23,7 @@
   let currentAgcGain = 1.0;
   let smoothedPower = 0.0;
   let activeStationSec = 0.0;
+  let lastReportedLevelerDb = null;
   let desiredUserVolume = 0.8;
   let desiredUserMuted = false;
 
@@ -89,14 +90,45 @@
     }
   }
 
+  function reportLevelerDb(gain, force = false) {
+    if (!invokeFn || activeSessionId === 0) return;
+    const db =
+      autoLevelEnabled && gain > 0
+        ? Math.round(20 * Math.log10(gain) * 10) / 10
+        : null;
+    if (
+      !force &&
+      db === lastReportedLevelerDb
+    ) {
+      return;
+    }
+    if (
+      !force &&
+      db !== null &&
+      lastReportedLevelerDb !== null &&
+      Math.abs(db - lastReportedLevelerDb) < 0.2
+    ) {
+      return;
+    }
+    lastReportedLevelerDb = db;
+    invokeFn("report_leveler_gain", {
+      sessionId: activeSessionId,
+      levelerDb: db,
+    }).catch(() => {});
+  }
+
   function resetAgcGain() {
     currentAgcGain = 1.0;
     smoothedPower = 0.0;
     activeStationSec = 0.0;
+    lastReportedLevelerDb = null;
     if (audioCtx && agcGainNode) {
       const now = audioCtx.currentTime;
       agcGainNode.gain.cancelScheduledValues(now);
       agcGainNode.gain.setValueAtTime(1.0, now);
+    }
+    if (autoLevelEnabled) {
+      reportLevelerDb(1.0, true);
     }
   }
 
@@ -109,6 +141,9 @@
       if (audioCtx && agcGainNode) {
         agcGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.08);
       }
+      reportLevelerDb(0, true);
+    } else {
+      reportLevelerDb(currentAgcGain, true);
     }
   }
 
@@ -166,6 +201,7 @@
       const alpha = 1.0 - Math.exp(-AGC_TICK_SEC / tauSec);
       currentAgcGain += (rawTarget - currentAgcGain) * alpha;
       agcGainNode.gain.setTargetAtTime(currentAgcGain, audioCtx.currentTime, isLocked ? 0.4 : 0.12);
+      reportLevelerDb(currentAgcGain, false);
     }, 120);
   }
 

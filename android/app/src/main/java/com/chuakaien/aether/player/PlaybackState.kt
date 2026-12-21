@@ -23,6 +23,7 @@ data class PlaybackUiState(
     val artworkBitmap: Bitmap? = null,
     val streamKbs: Float? = null,
     val streamKbps: Int? = null,
+    val levelerDb: Float? = null,
     val errorMessage: String? = null,
     val reconnectAttempt: Int = 0,
     val queueSize: Int = 0,

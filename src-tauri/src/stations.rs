@@ -15,6 +15,8 @@ pub struct Station {
     pub genre: String,
     pub format: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homepage: Option<String>,
     #[serde(default)]
     pub custom: bool,
     #[serde(default)]
@@ -145,6 +147,7 @@ struct RbStation {
     name: String,
     url_resolved: Option<String>,
     url: String,
+    homepage: Option<String>,
     countrycode: Option<String>,
     country: Option<String>,
     state: Option<String>,
@@ -339,6 +342,11 @@ pub async fn search_radio_browser(
                 codec
             };
 
+            let homepage = r
+                .homepage
+                .map(|h| h.trim().to_string())
+                .filter(|h| !h.is_empty());
+
             Some(Station {
                 id: format!("rb-{}", r.stationuuid),
                 name: r.name.trim().to_string(),
@@ -348,6 +356,7 @@ pub async fn search_radio_browser(
                 genre,
                 format,
                 url: stream_url,
+                homepage,
                 custom: false,
                 top40: false,
             })

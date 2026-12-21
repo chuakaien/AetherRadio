@@ -32,6 +32,7 @@ private data class RbStation(
     val name: String = "",
     val url_resolved: String? = null,
     val url: String = "",
+    val homepage: String? = null,
     val countrycode: String? = null,
     val country: String? = null,
     val state: String? = null,
@@ -441,6 +442,7 @@ class StationRepository private constructor(private val appContext: Context) {
                 genre = genre,
                 format = format,
                 url = streamUrl,
+                homepage = r.homepage?.trim()?.ifEmpty { null },
                 custom = false,
                 top40 = false,
             )

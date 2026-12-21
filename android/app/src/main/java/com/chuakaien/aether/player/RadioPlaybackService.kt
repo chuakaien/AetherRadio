@@ -54,6 +54,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.log10
 import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
@@ -156,6 +157,14 @@ class RadioPlaybackService : MediaLibraryService() {
         serviceScope.launch {
             repository.settings.collect { settings ->
                 loudnessLeveler.enabled = settings.autoVolumeLeveler
+                val active = exoPlayer.playWhenReady &&
+                    exoPlayer.currentMediaItem != null &&
+                    (exoPlayer.playbackState == Player.STATE_READY ||
+                        exoPlayer.playbackState == Player.STATE_BUFFERING)
+                val nextLvl = currentLevelerDb(active)
+                PlaybackBus.update { cur ->
+                    if (cur.levelerDb != nextLvl) cur.copy(levelerDb = nextLvl) else cur
+                }
             }
         }
 
@@ -283,11 +292,18 @@ class RadioPlaybackService : MediaLibraryService() {
         repository.recordLastPlayed(station.id)
     }
 
+    private fun currentLevelerDb(active: Boolean): Float? {
+        if (!active || !loudnessLeveler.enabled) return null
+        val gain = loudnessLeveler.currentGainValue().toDouble().coerceAtLeast(0.01)
+        val db = 20.0 * log10(gain)
+        return (db * 10.0).roundToInt() / 10.0f
+    }
+
     private fun resetTelemetryWindow() {
         telemetryResetToken += 1L
         PlaybackBus.update {
-            if (it.streamKbs != null || it.streamKbps != null) {
-                it.copy(streamKbs = null, streamKbps = null)
+            if (it.streamKbs != null || it.streamKbps != null || it.levelerDb != null) {
+                it.copy(streamKbs = null, streamKbps = null, levelerDb = null)
             } else {
                 it
             }
@@ -306,20 +322,24 @@ class RadioPlaybackService : MediaLibraryService() {
                     exoPlayer.currentMediaItem != null &&
                     (exoPlayer.playbackState == Player.STATE_READY ||
                         exoPlayer.playbackState == Player.STATE_BUFFERING)
+                val lvlDb = currentLevelerDb(active)
 
                 if (!active || curToken != lastToken) {
                     window.clear()
                     lastToken = curToken
                     if (!active) {
                         PlaybackBus.update {
-                            if (it.streamKbs != null || it.streamKbps != null) {
-                                it.copy(streamKbs = null, streamKbps = null)
+                            if (it.streamKbs != null || it.streamKbps != null || it.levelerDb != null) {
+                                it.copy(streamKbs = null, streamKbps = null, levelerDb = null)
                             } else {
                                 it
                             }
                         }
                     } else {
                         window.addLast(System.currentTimeMillis() to transferredBytes.get())
+                        PlaybackBus.update { cur ->
+                            if (cur.levelerDb != lvlDb) cur.copy(levelerDb = lvlDb) else cur
+                        }
                     }
                     continue
                 }
@@ -328,6 +348,9 @@ class RadioPlaybackService : MediaLibraryService() {
                 val total = transferredBytes.get()
                 if (window.isEmpty()) {
                     window.addLast(now to total)
+                    PlaybackBus.update { cur ->
+                        if (cur.levelerDb != lvlDb) cur.copy(levelerDb = lvlDb) else cur
+                    }
                     continue
                 }
                 window.addLast(now to total)
@@ -351,8 +374,8 @@ class RadioPlaybackService : MediaLibraryService() {
                 PlaybackBus.update { cur ->
                     val nextKbs = measuredKbs ?: cur.streamKbs
                     val nextKbps = liveKbps ?: cur.streamKbps
-                    if (cur.streamKbs != nextKbs || cur.streamKbps != nextKbps) {
-                        cur.copy(streamKbs = nextKbs, streamKbps = nextKbps)
+                    if (cur.streamKbs != nextKbs || cur.streamKbps != nextKbps || cur.levelerDb != lvlDb) {
+                        cur.copy(streamKbs = nextKbs, streamKbps = nextKbps, levelerDb = lvlDb)
                     } else {
                         cur
                     }
@@ -447,6 +470,7 @@ class RadioPlaybackService : MediaLibraryService() {
                     artworkBitmap = null,
                     streamKbs = null,
                     streamKbps = null,
+                    levelerDb = if (loudnessLeveler.enabled && exoPlayer.playWhenReady) 0.0f else null,
                     errorMessage = null,
                     reconnectAttempt = 0,
                     queueSize = exoPlayer.mediaItemCount,

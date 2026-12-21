@@ -172,12 +172,20 @@ function renderNowPlaying() {
   const speedHtml = tel
     ? `<span class="tag tag-speed" title="${escapeHtml(tel.tooltip)}"><span class="speed-dot"></span><span>${escapeHtml(tel.text)}</span></span>`
     : "";
+  const lvl =
+    p.status === "playing" || p.status === "buffering"
+      ? window.AetherQuality.formatLevelerDb(p.leveler_db)
+      : null;
+  const levelerHtml = lvl
+    ? `<span class="tag tag-leveler lvl-${lvl.cls}" title="${escapeHtml(lvl.tooltip)}"><span>${escapeHtml(lvl.text)}</span></span>`
+    : "";
 
   tagsEl.innerHTML = `
     <span class="tag tag-loc" title="${escapeHtml(st.location)}">${locBadgeHtml(st.location)}</span>
     <span class="tag tag-lang" title="${escapeHtml(st.language)}"><span>${escapeHtml(st.language)}</span></span>
     ${fmtBadgeHtml(st.format)}
     ${speedHtml}
+    ${levelerHtml}
   `;
 
   if (p.now_playing) {
@@ -264,8 +272,16 @@ function renderStations() {
       const isFav = state.favorites.has(st.id);
       const isSaved = isExplore && (savedKeys.has(st.id) || savedKeys.has(st.url));
 
+      const srcMeta = isExplore ? window.AetherQuality.getSourceMeta(st.url, st.homepage) : null;
+      const srcHtml = srcMeta
+        ? `<div class="card-source" title="${escapeHtml(srcMeta.tooltip)}">
+            ${srcMeta.label ? `<span class="src-pill src-${srcMeta.kind}">${escapeHtml(srcMeta.label)}</span>` : ""}
+            <span class="src-host">${escapeHtml(srcMeta.host)}</span>
+          </div>`
+        : "";
+
       return `
-      <div class="card ${isActive ? "active" : ""}" data-id="${escapeHtml(st.id)}">
+      <div class="card ${isExplore ? "is-discover" : ""} ${isActive ? "active" : ""}" data-id="${escapeHtml(st.id)}">
         <div class="card-head">
           <div class="card-title-wrap">
             <div class="card-name" title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</div>
@@ -291,6 +307,7 @@ function renderStations() {
         <div class="card-loc" title="${escapeHtml(st.location)}">
           ${locBadgeHtml(st.location)}
         </div>
+        ${srcHtml}
         <div class="card-footer">
           <span class="tag tag-lang" title="${escapeHtml(st.language)}"><span>${escapeHtml(st.language)}</span></span>
           ${fmtBadgeHtml(st.format)}

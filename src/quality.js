@@ -99,5 +99,183 @@
     return { text, tooltip };
   }
 
-  global.AetherQuality = { getFormatMeta, formatTelemetry };
+  const MULTI_PART_TLDS = new Set([
+    "co.uk",
+    "org.uk",
+    "gov.uk",
+    "com.au",
+    "net.au",
+    "org.au",
+    "com.sg",
+    "com.my",
+    "com.hk",
+    "com.tw",
+    "co.jp",
+    "or.jp",
+    "co.kr",
+    "co.nz",
+    "com.cn",
+  ]);
+
+  const IHEART_HOSTS = ["ihrhls.com", "iheart.com", "ais-arn.streamguys1.com"];
+  const BROADCAST_HOSTS = [
+    "streamtheworld.com",
+    "streamguys1.com",
+    "musicradio.com",
+    "global.com",
+    "bauermedia.co.uk",
+    "mediaworks.nz",
+    "radiofrance.fr",
+    "akamaized.net",
+    "fastly.net",
+    "bbci.co.uk",
+    "bbc.co.uk",
+    "abc.net.au",
+    "npr.org",
+    "rthk.hk",
+    "nhk.or.jp",
+    "qingting.fm",
+    "smg.cn",
+    "mediacorp.sg",
+    "astro.com.my",
+    "audacy.com",
+    "swr.de",
+    "kexp.org",
+    "kcrw.com",
+    "somafm.com",
+    "radioparadise.com",
+  ];
+  const RELAY_HOSTS = [
+    "zeno.fm",
+    "zenoradio.com",
+    "myradiostream.com",
+    "radioking.com",
+    "radiojar.com",
+    "laut.fm",
+    "rcast.net",
+    "shoutcast.com",
+    "streema.com",
+    "listen2myradio.com",
+    "caster.fm",
+    "radio.co",
+    "voscast.com",
+    "streamerr.co",
+    "fastcast4u.com",
+    "mixlr.com",
+    "radioca.st",
+    "streamafrica.net",
+  ];
+
+  function extractHost(rawUrl) {
+    if (!rawUrl) return "";
+    try {
+      const u = new URL(String(rawUrl).trim());
+      return (u.hostname || "").toLowerCase().replace(/^www\./, "");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function rootDomain(host) {
+    if (!host) return "";
+    const parts = host.split(".").filter(Boolean);
+    if (parts.length <= 2) return host;
+    const last2 = parts.slice(-2).join(".");
+    if (MULTI_PART_TLDS.has(last2) && parts.length >= 3) {
+      return parts.slice(-3).join(".");
+    }
+    return last2;
+  }
+
+  function hostMatchesList(host, list) {
+    return list.some((entry) => host === entry || host.endsWith(`.${entry}`));
+  }
+
+  function isIpHost(host) {
+    return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":");
+  }
+
+  function getSourceMeta(url, homepage) {
+    const host = extractHost(url);
+    const homeHost = extractHost(homepage);
+    const fullUrl = String(url || "").trim();
+    if (!host) {
+      return { kind: "web", label: "", host: "stream", fullUrl, tooltip: fullUrl };
+    }
+
+    const hostRoot = rootDomain(host);
+    const homeRoot = rootDomain(homeHost);
+
+    if (hostMatchesList(host, IHEART_HOSTS)) {
+      return {
+        kind: "iheart",
+        label: "iHeart",
+        host,
+        fullUrl,
+        tooltip: `iHeartRadio / ARN official CDN (${fullUrl})`,
+      };
+    }
+
+    if (homeRoot && hostRoot && homeRoot === hostRoot && !isIpHost(host)) {
+      return {
+        kind: "direct",
+        label: "Direct",
+        host,
+        fullUrl,
+        tooltip: `Matches station's official domain (${homeHost}) — ${fullUrl}`,
+      };
+    }
+
+    if (isIpHost(host) || hostMatchesList(host, RELAY_HOSTS)) {
+      return {
+        kind: "relay",
+        label: "Relay",
+        host,
+        fullUrl,
+        tooltip: `Third-party / community relay (${fullUrl})`,
+      };
+    }
+
+    if (hostMatchesList(host, BROADCAST_HOSTS)) {
+      return {
+        kind: "broadcast",
+        label: "Broadcast",
+        host,
+        fullUrl,
+        tooltip: `Major broadcast CDN (${fullUrl})`,
+      };
+    }
+
+    return {
+      kind: "web",
+      label: "",
+      host,
+      fullUrl,
+      tooltip: `Stream host: ${fullUrl}`,
+    };
+  }
+
+  function formatLevelerDb(db) {
+    if (typeof db !== "number" || !Number.isFinite(db)) return null;
+    const rounded = Math.round(db * 10) / 10;
+    const abs = Math.abs(rounded);
+    if (abs < 0.15) {
+      return {
+        text: "LVL 0.0 dB",
+        cls: "flat",
+        tooltip: "Auto Volume Leveler active (unity gain, 0.0 dB)",
+      };
+    }
+    const sign = rounded > 0 ? "+" : "";
+    return {
+      text: `LVL ${sign}${rounded.toFixed(1)} dB`,
+      cls: rounded > 0 ? "boost" : "cut",
+      tooltip:
+        rounded > 0
+          ? `Auto Volume Leveler boosting quiet station by +${rounded.toFixed(1)} dB`
+          : `Auto Volume Leveler taming loud station by ${rounded.toFixed(1)} dB`,
+    };
+  }
+
+  global.AetherQuality = { getFormatMeta, formatTelemetry, getSourceMeta, formatLevelerDb };
 })(window);
