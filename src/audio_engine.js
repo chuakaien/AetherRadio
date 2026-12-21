@@ -10,7 +10,7 @@
   let lastReportedStatus = "";
   let lastReportedBitrate = null;
 
-  // Web Audio Auto Volume Leveler (feed-forward RMS AGC + soft safety limiter)
+  // Two-phase Web Audio Station Loudness Normalizer + transparent safety limiter
   let audioCtx = null;
   let mediaSourceNode = null;
   let rawAnalyser = null;
@@ -21,13 +21,20 @@
   let agcTimer = null;
   let autoLevelEnabled = true;
   let currentAgcGain = 1.0;
+  let smoothedPower = 0.0;
+  let activeStationSec = 0.0;
   let desiredUserVolume = 0.8;
   let desiredUserMuted = false;
 
+  const AGC_TICK_SEC = 0.12;
   const AGC_TARGET_RMS = 0.1585; // -16 dBFS target loudness
-  const AGC_SILENCE_GATE = 0.004; // -48 dBFS noise gate (prevents hiss pumping)
-  const AGC_MIN_GAIN = 0.45; // -7 dB gentle cut on very hot stations
-  const AGC_MAX_GAIN = 4.0; // +12 dB boost on quiet stations
+  const AGC_SILENCE_GATE = 0.015; // -36.5 dBFS absolute floor gate
+  const AGC_MIN_GAIN = 0.45; // -7 dB cut on hot stations
+  const AGC_MAX_GAIN = 3.5; // +10.9 dB lift on quiet stations
+  const AGC_LOCKIN_SEC = 3.5; // Fast initial station lock-in window
+  const AGC_RELATIVE_GATE = 0.316; // -10 dB below station average (preserves quiet verses)
+  const AGC_DEADBAND_LOW = 0.776; // -2.2 dB deadband
+  const AGC_DEADBAND_HIGH = 1.288; // +2.2 dB deadband
 
   function ensureWebAudioGraph() {
     if (audioCtx) {
@@ -42,7 +49,7 @@
       audioCtx = new AudioCtxCtor();
       mediaSourceNode = audioCtx.createMediaElementSource(audioEl);
 
-      // Measure raw input loudness BEFORE AGC gain so volume slider & AGC never fight
+      // Measure raw input loudness BEFORE gain so volume slider & leveler never fight
       rawAnalyser = audioCtx.createAnalyser();
       rawAnalyser.fftSize = 2048;
       analyserBuf = new Float32Array(rawAnalyser.fftSize);
@@ -50,13 +57,13 @@
       agcGainNode = audioCtx.createGain();
       agcGainNode.gain.value = 1.0;
 
-      // Broadcast safety limiter so boosted quiet streams never clip on peaks
+      // Transparent peak safety limiter (only catches peaks near 0 dBFS so normal songs stay dynamic)
       compressorNode = audioCtx.createDynamicsCompressor();
-      compressorNode.threshold.value = -6;
-      compressorNode.knee.value = 12;
-      compressorNode.ratio.value = 8;
+      compressorNode.threshold.value = -2;
+      compressorNode.knee.value = 4;
+      compressorNode.ratio.value = 12;
       compressorNode.attack.value = 0.003;
-      compressorNode.release.value = 0.12;
+      compressorNode.release.value = 0.08;
 
       outputGainNode = audioCtx.createGain();
       outputGainNode.gain.value = desiredUserMuted ? 0 : desiredUserVolume;
@@ -84,6 +91,8 @@
 
   function resetAgcGain() {
     currentAgcGain = 1.0;
+    smoothedPower = 0.0;
+    activeStationSec = 0.0;
     if (audioCtx && agcGainNode) {
       const now = audioCtx.currentTime;
       agcGainNode.gain.cancelScheduledValues(now);
@@ -95,6 +104,8 @@
     autoLevelEnabled = Boolean(enabled);
     if (!autoLevelEnabled) {
       currentAgcGain = 1.0;
+      smoothedPower = 0.0;
+      activeStationSec = 0.0;
       if (audioCtx && agcGainNode) {
         agcGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.08);
       }
@@ -114,17 +125,47 @@
         const s = analyserBuf[i];
         sumSq += s * s;
       }
-      const rms = Math.sqrt(sumSq / analyserBuf.length);
-      if (!Number.isFinite(rms) || rms < AGC_SILENCE_GATE) {
-        // Hold current gain through quiet gaps / speech pauses so noise floor never pumps
+      const chunkMeanSq = sumSq / analyserBuf.length;
+      const chunkRms = Math.sqrt(chunkMeanSq);
+      if (!Number.isFinite(chunkRms) || chunkRms < AGC_SILENCE_GATE) {
+        // Hold steady through dead air, fades, and speech pauses
         return;
       }
 
-      const targetGain = Math.max(AGC_MIN_GAIN, Math.min(AGC_MAX_GAIN, AGC_TARGET_RMS / rms));
-      // Fast attack when pulling down loud signals; smooth release when lifting quiet channels
-      const alpha = targetGain < currentAgcGain ? 0.35 : 0.09;
-      currentAgcGain += (targetGain - currentAgcGain) * alpha;
-      agcGainNode.gain.setTargetAtTime(currentAgcGain, audioCtx.currentTime, 0.08);
+      const isLocked = activeStationSec >= AGC_LOCKIN_SEC;
+      if (isLocked && smoothedPower > 0) {
+        const refRms = Math.sqrt(smoothedPower);
+        // EBU-style relative gate: ignore quiet verses/breaks >10 dB below station average
+        if (chunkRms < refRms * AGC_RELATIVE_GATE) {
+          return;
+        }
+      }
+
+      if (smoothedPower <= 0) {
+        smoothedPower = chunkMeanSq;
+      } else {
+        const powerTau = isLocked ? 12.0 : 1.0;
+        const pAlpha = 1.0 - Math.exp(-AGC_TICK_SEC / powerTau);
+        smoothedPower += (chunkMeanSq - smoothedPower) * pAlpha;
+      }
+      activeStationSec = Math.min(AGC_LOCKIN_SEC + 1.0, activeStationSec + AGC_TICK_SEC);
+
+      const stationRms = Math.max(AGC_SILENCE_GATE, Math.sqrt(smoothedPower));
+      const rawTarget = Math.max(AGC_MIN_GAIN, Math.min(AGC_MAX_GAIN, AGC_TARGET_RMS / stationRms));
+
+      if (isLocked) {
+        const ratio = rawTarget / Math.max(0.01, currentAgcGain);
+        if (ratio >= AGC_DEADBAND_LOW && ratio <= AGC_DEADBAND_HIGH) {
+          return;
+        }
+      }
+
+      const tauSec = !isLocked
+        ? rawTarget < currentAgcGain ? 0.55 : 1.35
+        : rawTarget < currentAgcGain ? 10.0 : 20.0;
+      const alpha = 1.0 - Math.exp(-AGC_TICK_SEC / tauSec);
+      currentAgcGain += (rawTarget - currentAgcGain) * alpha;
+      agcGainNode.gain.setTargetAtTime(currentAgcGain, audioCtx.currentTime, isLocked ? 0.4 : 0.12);
     }, 120);
   }
 

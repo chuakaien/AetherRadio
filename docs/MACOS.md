@@ -1,12 +1,12 @@
 # macOS Guide
 
-**Aether** ships as a native **Universal macOS app** (`Aether-v0.9.0-macos-universal.dmg`) that runs natively at full speed on both **Apple Silicon (M1 / M2 / M3 / M4)** and **Intel Macs** running **macOS 11 Big Sur or later**. No VLC or external audio frameworks are required.
+**Aether** ships as a native **Universal macOS app** (`Aether-v0.9.1-macos-universal.dmg`) that runs natively at full speed on both **Apple Silicon (M1 / M2 / M3 / M4)** and **Intel Macs** running **macOS 11 Big Sur or later**. No VLC or external audio frameworks are required.
 
 ---
 
 ## Installation
 
-1. Download **`Aether-v0.9.0-macos-universal.dmg`** from [**GitHub Releases**](https://github.com/chuakaien/aether/releases/latest).
+1. Download **`Aether-v0.9.1-macos-universal.dmg`** from [**GitHub Releases**](https://github.com/chuakaien/aether/releases/latest).
 2. Double-click the `.dmg` and drag **Aether.app** into your **Applications** folder.
 3. Launch **Aether** from Applications or Spotlight.
 
