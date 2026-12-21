@@ -90,6 +90,25 @@ class ArtworkResolver(private val httpClient: OkHttpClient) {
         downloaded
     }
 
+    /**
+     * Fetches and validates a station logo URL into the same bounded RAM cache.
+     * Rejects broken links, SVGs/ICOs, or tiny (<64px) favicons so the UI falls back
+     * cleanly to the animated equalizer.
+     */
+    suspend fun resolveLogo(logoUrl: String?): ResolvedArtwork? = withContext(Dispatchers.IO) {
+        val clean = logoUrl?.trim().orEmpty()
+        if (clean.isEmpty()) return@withContext null
+        if (!clean.startsWith("https://") && !clean.startsWith("http://")) return@withContext null
+        val pathNoQuery = clean.substringBefore('?').lowercase()
+        if (pathNoQuery.endsWith(".svg") || pathNoQuery.endsWith(".ico")) return@withContext null
+
+        synchronized(bitmapCache) { bitmapCache[clean] }?.let { return@withContext it }
+
+        val downloaded = downloadArtwork(clean, minDimPx = 64) ?: return@withContext null
+        synchronized(bitmapCache) { bitmapCache[clean] = downloaded }
+        downloaded
+    }
+
     private fun lookupItunes(query: String): String? {
         return try {
             val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
@@ -147,7 +166,7 @@ class ArtworkResolver(private val httpClient: OkHttpClient) {
         }
     }
 
-    private fun downloadArtwork(url: String): ResolvedArtwork? {
+    private fun downloadArtwork(url: String, minDimPx: Int = 1): ResolvedArtwork? {
         return try {
             val req = Request.Builder()
                 .url(url)
@@ -158,6 +177,7 @@ class ArtworkResolver(private val httpClient: OkHttpClient) {
                 val bytes = resp.body?.bytes() ?: return null
                 if (bytes.isEmpty() || bytes.size > MAX_IMAGE_BYTES) return null
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+                if (bmp.width < minDimPx || bmp.height < minDimPx) return null
                 ResolvedArtwork(url = url, bytes = bytes, bitmap = bmp)
             }
         } catch (_: Exception) {

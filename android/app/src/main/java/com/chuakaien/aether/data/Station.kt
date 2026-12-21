@@ -14,6 +14,7 @@ data class Station(
     val format: String,
     val url: String,
     val homepage: String? = null,
+    val logo: String? = null,
     val custom: Boolean = false,
     val top40: Boolean = false,
 ) {

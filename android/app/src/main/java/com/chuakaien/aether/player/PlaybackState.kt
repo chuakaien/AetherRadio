@@ -21,6 +21,7 @@ data class PlaybackUiState(
     val nowPlaying: String? = null,
     val artworkUrl: String? = null,
     val artworkBitmap: Bitmap? = null,
+    val stationLogoBitmap: Bitmap? = null,
     val streamKbs: Float? = null,
     val streamKbps: Int? = null,
     val levelerDb: Float? = null,
@@ -32,6 +33,12 @@ data class PlaybackUiState(
         get() = status == PlaybackStatus.PLAYING ||
             status == PlaybackStatus.BUFFERING ||
             status == PlaybackStatus.RECONNECTING
+
+    val displayArtworkBitmap: Bitmap?
+        get() = artworkBitmap ?: stationLogoBitmap
+
+    val isStationLogoFallback: Boolean
+        get() = artworkBitmap == null && stationLogoBitmap != null
 }
 
 /**

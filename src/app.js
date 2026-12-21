@@ -116,28 +116,43 @@ function renderNowPlaying() {
   const artBox = el("nowArtBox");
   const artImg = el("nowArtImg");
 
-  const nextArt = p.artwork_url || "";
+  const nextArt = p.artwork_url || p.station?.logo || "";
+  const isStationLogo = !p.artwork_url && Boolean(p.station?.logo);
   if (artBox && artImg) {
     if (nextArt) {
-      if (artImg.dataset.src !== nextArt) {
+      if (artImg.dataset.src !== nextArt || artImg.dataset.isLogo !== String(isStationLogo)) {
         artImg.dataset.src = nextArt;
+        artImg.dataset.isLogo = String(isStationLogo);
         artImg.onload = () => {
           if (artImg.dataset.src === nextArt) {
+            if (isStationLogo && (artImg.naturalWidth < 48 || artImg.naturalHeight < 48)) {
+              artImg.style.display = "none";
+              artBox.classList.remove("has-art", "is-logo");
+              return;
+            }
             artImg.style.display = "block";
             artBox.classList.add("has-art");
+            artBox.classList.toggle("is-logo", isStationLogo);
           }
         };
         artImg.onerror = () => {
+          if (!isStationLogo && p.station?.logo && p.station.logo !== nextArt) {
+            artImg.dataset.src = p.station.logo;
+            artImg.dataset.isLogo = "true";
+            artImg.src = p.station.logo;
+            return;
+          }
           artImg.style.display = "none";
-          artBox.classList.remove("has-art");
+          artBox.classList.remove("has-art", "is-logo");
         };
         artImg.src = nextArt;
       }
     } else {
       artImg.dataset.src = "";
+      artImg.dataset.isLogo = "";
       artImg.removeAttribute("src");
       artImg.style.display = "none";
-      artBox.classList.remove("has-art");
+      artBox.classList.remove("has-art", "is-logo");
     }
   }
 

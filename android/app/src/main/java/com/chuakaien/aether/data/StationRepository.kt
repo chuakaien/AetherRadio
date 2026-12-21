@@ -33,6 +33,7 @@ private data class RbStation(
     val url_resolved: String? = null,
     val url: String = "",
     val homepage: String? = null,
+    val favicon: String? = null,
     val countrycode: String? = null,
     val country: String? = null,
     val state: String? = null,
@@ -433,6 +434,13 @@ class StationRepository private constructor(private val appContext: Context) {
                 else -> codec
             }
 
+            val rawLogo = r.favicon?.trim().orEmpty()
+            val cleanLogo = rawLogo.takeIf { u ->
+                (u.startsWith("https://") || u.startsWith("http://")) &&
+                    !u.substringBefore('?').endsWith(".svg", ignoreCase = true) &&
+                    !u.substringBefore('?').endsWith(".ico", ignoreCase = true)
+            }
+
             return Station(
                 id = "rb-${r.stationuuid}",
                 name = r.name.trim().ifEmpty { "Radio Station" },
@@ -443,6 +451,7 @@ class StationRepository private constructor(private val appContext: Context) {
                 format = format,
                 url = streamUrl,
                 homepage = r.homepage?.trim()?.ifEmpty { null },
+                logo = cleanLogo,
                 custom = false,
                 top40 = false,
             )

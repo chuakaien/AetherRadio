@@ -392,9 +392,9 @@ private fun PhonePortraitLayout(
     }
 
     val isLive = state.playback.status == PlaybackStatus.PLAYING
-    val artAmbient = remember(state.playback.artworkBitmap, isLive) {
+    val artAmbient = remember(state.playback.displayArtworkBitmap, isLive) {
         val fallback = if (isLive) Color(0xFF132636) else Color(0xFF111822)
-        ArtworkPalette.extractAmbientColor(state.playback.artworkBitmap, fallback)
+        ArtworkPalette.extractAmbientColor(state.playback.displayArtworkBitmap, fallback)
     }
     val targetGlow = if (activePane == PortraitPane.PLAYER) artAmbient else AetherColors.Bg
     val topGlow by animateColorAsState(
@@ -665,9 +665,9 @@ private fun CarNowPlayingDock(
 ) {
     val station = playback.station
     val isLive = playback.status == PlaybackStatus.PLAYING
-    val artAmbient = remember(playback.artworkBitmap, isLive) {
+    val artAmbient = remember(playback.displayArtworkBitmap, isLive) {
         val fallback = if (isLive) Color(0xFF152736) else Color(0xFF131822)
-        ArtworkPalette.extractAmbientColor(playback.artworkBitmap, fallback)
+        ArtworkPalette.extractAmbientColor(playback.displayArtworkBitmap, fallback)
     }
     val dockTopGlow by animateColorAsState(
         targetValue = artAmbient,
@@ -768,7 +768,8 @@ private fun CarNowPlayingDock(
                         EqualizerBadge(
                             status = playback.status,
                             size = heroArtSize,
-                            artwork = playback.artworkBitmap,
+                            artwork = playback.displayArtworkBitmap,
+                            isStationLogo = playback.isStationLogoFallback,
                             cornerRadius = 18.dp,
                             animateScaleOnPlay = true,
                         )
@@ -787,7 +788,8 @@ private fun CarNowPlayingDock(
                             EqualizerBadge(
                                 status = playback.status,
                                 size = 86.dp,
-                                artwork = playback.artworkBitmap,
+                                artwork = playback.displayArtworkBitmap,
+                                isStationLogo = playback.isStationLogoFallback,
                                 cornerRadius = 14.dp,
                             )
                             Box(modifier = Modifier.weight(1f)) {
@@ -851,7 +853,8 @@ private fun PortraitNowPlayingBar(
                 EqualizerBadge(
                     status = playback.status,
                     size = 58.dp,
-                    artwork = playback.artworkBitmap,
+                    artwork = playback.displayArtworkBitmap,
+                    isStationLogo = playback.isStationLogoFallback,
                     cornerRadius = 12.dp,
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -1476,7 +1479,8 @@ private fun PortraitNowPlayingScreen(
                 EqualizerBadge(
                     status = playback.status,
                     size = artSize,
-                    artwork = playback.artworkBitmap,
+                    artwork = playback.displayArtworkBitmap,
+                    isStationLogo = playback.isStationLogoFallback,
                     cornerRadius = 20.dp,
                     animateScaleOnPlay = true,
                 )
@@ -1888,6 +1892,7 @@ private fun EqualizerBadge(
     status: PlaybackStatus,
     size: Dp,
     artwork: Bitmap? = null,
+    isStationLogo: Boolean = false,
     cornerRadius: Dp = 14.dp,
     animateScaleOnPlay: Boolean = false,
 ) {
@@ -1899,24 +1904,48 @@ private fun EqualizerBadge(
     )
 
     if (artwork != null) {
-        Surface(
-            shape = RectangleShape,
-            color = AetherColors.Card,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-            shadowElevation = if (size >= 120.dp) 16.dp else 2.dp,
-            modifier = Modifier
-                .size(size)
-                .graphicsLayer {
-                    scaleX = artScale
-                    scaleY = artScale
-                },
-        ) {
-            Image(
-                bitmap = artwork.asImageBitmap(),
-                contentDescription = "Album artwork",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+        if (isStationLogo) {
+            Surface(
+                shape = RoundedCornerShape(cornerRadius),
+                color = Color.White.copy(alpha = 0.06f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.11f)),
+                shadowElevation = if (size >= 120.dp) 12.dp else 2.dp,
+                modifier = Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        scaleX = artScale
+                        scaleY = artScale
+                    },
+            ) {
+                Image(
+                    bitmap = artwork.asImageBitmap(),
+                    contentDescription = "Station logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(size * 0.12f),
+                )
+            }
+        } else {
+            Surface(
+                shape = RectangleShape,
+                color = AetherColors.Card,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                shadowElevation = if (size >= 120.dp) 16.dp else 2.dp,
+                modifier = Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        scaleX = artScale
+                        scaleY = artScale
+                    },
+            ) {
+                Image(
+                    bitmap = artwork.asImageBitmap(),
+                    contentDescription = "Album artwork",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         return
     }

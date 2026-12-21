@@ -34,27 +34,33 @@ function render(p) {
   const artEl = document.getElementById("wArt");
   const pulseEl = document.getElementById("wPulse");
 
-  const nextArt = p.artwork_url || "";
+  const nextArt = p.artwork_url || p.station?.logo || "";
+  const isStationLogo = !p.artwork_url && Boolean(p.station?.logo);
   if (artEl) {
     if (nextArt) {
-      if (artEl.dataset.src !== nextArt) {
+      if (artEl.dataset.src !== nextArt || artEl.dataset.isLogo !== String(isStationLogo)) {
         artEl.dataset.src = nextArt;
+        artEl.dataset.isLogo = String(isStationLogo);
         artEl.onload = () => {
           if (artEl.dataset.src === nextArt) {
+            artEl.classList.toggle("is-logo", isStationLogo);
             artEl.style.display = "block";
             if (pulseEl) pulseEl.style.display = "none";
           }
         };
         artEl.onerror = () => {
           artEl.style.display = "none";
+          artEl.classList.remove("is-logo");
           if (pulseEl) pulseEl.style.display = "";
         };
         artEl.src = nextArt;
       }
     } else {
       artEl.dataset.src = "";
+      artEl.dataset.isLogo = "";
       artEl.removeAttribute("src");
       artEl.style.display = "none";
+      artEl.classList.remove("is-logo");
       if (pulseEl) pulseEl.style.display = "";
     }
   }

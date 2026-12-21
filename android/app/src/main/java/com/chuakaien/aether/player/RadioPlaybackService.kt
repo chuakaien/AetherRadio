@@ -71,9 +71,11 @@ class RadioPlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var reconnectJob: Job? = null
     private var artworkJob: Job? = null
+    private var logoJob: Job? = null
     private var telemetryJob: Job? = null
     private var reconnectAttempts = 0
     private var lastArtworkTrack: String? = null
+    private var currentStationLogo: ResolvedArtwork? = null
 
     // Live network throughput counter (bytes downloaded across direct & HLS segments)
     private val transferredBytes = AtomicLong(0L)
@@ -404,6 +406,7 @@ class RadioPlaybackService : MediaLibraryService() {
         }
         reconnectJob?.cancel()
         artworkJob?.cancel()
+        logoJob?.cancel()
         telemetryJob?.cancel()
         serviceScope.cancel()
         mediaLibrarySession?.run {
@@ -445,6 +448,7 @@ class RadioPlaybackService : MediaLibraryService() {
             genre = extras.getString(EXTRA_GENRE) ?: "Radio",
             format = extras.getString(EXTRA_FORMAT) ?: "Stream",
             url = url,
+            logo = extras.getString(EXTRA_LOGO),
             custom = extras.getBoolean(EXTRA_CUSTOM, false),
             top40 = extras.getBoolean(EXTRA_TOP40, false),
         ).also { stationCache[it.id] = it }
@@ -454,7 +458,9 @@ class RadioPlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             cancelReconnect()
             artworkJob?.cancel()
+            logoJob?.cancel()
             lastArtworkTrack = null
+            currentStationLogo = null
             resetTelemetryWindow()
             loudnessLeveler.resetGain()
             val station = mediaItem?.let { stationFromMediaItem(it) }
@@ -468,6 +474,7 @@ class RadioPlaybackService : MediaLibraryService() {
                     nowPlaying = null,
                     artworkUrl = null,
                     artworkBitmap = null,
+                    stationLogoBitmap = null,
                     streamKbs = null,
                     streamKbps = null,
                     levelerDb = if (loudnessLeveler.enabled && exoPlayer.playWhenReady) 0.0f else null,
@@ -476,6 +483,27 @@ class RadioPlaybackService : MediaLibraryService() {
                     queueSize = exoPlayer.mediaItemCount,
                     status = deriveStatus(),
                 )
+            }
+            if (station != null && !station.logo.isNullOrBlank()) {
+                val targetStationId = station.id
+                logoJob = serviceScope.launch {
+                    val logo = artworkResolver.resolveLogo(station.logo)
+                    val curStation = currentStationFromPlayer()
+                    if (curStation?.id == targetStationId && logo != null) {
+                        currentStationLogo = logo
+                        val hasTrackArt = PlaybackBus.state.value.artworkBitmap != null
+                        if (!hasTrackArt) {
+                            carPlayer.updateStationContext(curStation, lastArtworkTrack, logo)
+                        }
+                        PlaybackBus.update {
+                            if (it.station?.id == targetStationId) {
+                                it.copy(stationLogoBitmap = logo.bitmap)
+                            } else {
+                                it
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -591,7 +619,7 @@ class RadioPlaybackService : MediaLibraryService() {
         if (trackChanged) {
             artworkJob?.cancel()
             lastArtworkTrack = filtered
-            carPlayer.updateStationContext(station, filtered, null)
+            carPlayer.updateStationContext(station, filtered, currentStationLogo)
             PlaybackBus.update {
                 it.copy(
                     nowPlaying = filtered,
@@ -983,6 +1011,7 @@ class RadioPlaybackService : MediaLibraryService() {
         const val EXTRA_LANGUAGE = "station_language"
         const val EXTRA_GENRE = "station_genre"
         const val EXTRA_FORMAT = "station_format"
+        const val EXTRA_LOGO = "station_logo"
         const val EXTRA_CUSTOM = "station_custom"
         const val EXTRA_TOP40 = "station_top40"
 
@@ -1017,6 +1046,7 @@ class RadioPlaybackService : MediaLibraryService() {
                 putString(EXTRA_LANGUAGE, station.language)
                 putString(EXTRA_GENRE, station.genre)
                 putString(EXTRA_FORMAT, station.format)
+                putString(EXTRA_LOGO, station.logo)
                 putBoolean(EXTRA_CUSTOM, station.custom)
                 putBoolean(EXTRA_TOP40, station.top40)
             }
