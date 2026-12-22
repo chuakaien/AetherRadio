@@ -365,7 +365,7 @@ class StationRepository private constructor(private val appContext: Context) {
     }
 
     companion object {
-        val USER_AGENT: String = "ChuaWave/${BuildConfig.VERSION_NAME} (Android Car)"
+        val USER_AGENT: String = "Pureband/${BuildConfig.VERSION_NAME} (Android Car)"
         private const val PREFS_NAME = "aether_prefs"
         private const val KEY_AUTO_RESUME = "auto_resume_on_open"
         private const val KEY_AUTO_VOLUME_LEVELER = "auto_volume_leveler"

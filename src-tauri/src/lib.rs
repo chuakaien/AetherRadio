@@ -145,9 +145,9 @@ fn emit_player_state(app: &AppHandle, state: &AppState) {
     let _ = app.emit("player-state", &snap);
     if let Some(tray) = app.tray_by_id("main-tray") {
         let tip = match (&snap.station, &snap.now_playing) {
-            (Some(st), Some(np)) => format!("ChuaWave — {} • {}", st.name, np),
-            (Some(st), None) => format!("ChuaWave — {} ({})", st.name, st.location),
-            _ => "ChuaWave".to_string(),
+            (Some(st), Some(np)) => format!("Pureband — {} • {}", st.name, np),
+            (Some(st), None) => format!("Pureband — {} ({})", st.name, st.location),
+            _ => "Pureband".to_string(),
         };
         let _ = tray.set_tooltip(Some(&tip));
     }
@@ -1016,7 +1016,7 @@ async fn install_app_update(
 }
 
 fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show_main", "Open ChuaWave", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show_main", "Open Pureband", true, None::<&str>)?;
     let widget_item =
         MenuItem::with_id(app, "toggle_widget", "Toggle Now Playing Widget", true, None::<&str>)?;
     let reset_widget_item =
@@ -1034,7 +1034,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
         quick_sub.append(&item)?;
     }
 
-    let quit_item = MenuItem::with_id(app, "quit", "Quit ChuaWave", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit Pureband", true, None::<&str>)?;
 
     let menu = Menu::with_items(
         app,
@@ -1055,7 +1055,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
     let icon = app.default_window_icon().cloned();
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
-        .tooltip("ChuaWave")
+        .tooltip("Pureband")
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| {
             let id = event.id().as_ref().to_string();
@@ -1363,7 +1363,7 @@ pub fn run() {
             open_external_url,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building ChuaWave")
+        .expect("error while building Pureband")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {

@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Four crisp sky-cyan equalizer bars representing ChuaWave -->
+    <!-- Four crisp sky-cyan equalizer bars representing Pureband -->
     <path
         android:fillColor="#38BDF8"
         android:pathData="M31,52 C31,49.8 32.8,48 35,48 C37.2,48 39,49.8 39,52 L39,72 C39,74.2 37.2,76 35,76 C32.8,76 31,74.2 31,72 Z" />

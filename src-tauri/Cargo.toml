@@ -1,7 +1,7 @@
 [package]
 name = "aether"
-version = "0.14.0"
-description = "ChuaWave by ChuaLabs — Lightweight cross-platform internet radio player for Windows, macOS, and Android"
+version = "0.14.1"
+description = "Pureband by ChuaLabs — Lightweight cross-platform internet radio player for Windows, macOS, and Android"
 authors = ["chuakaien"]
 edition = "2021"
 

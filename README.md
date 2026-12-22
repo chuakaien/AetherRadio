@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128.png?v=0.12.0" alt="ChuaWave icon" width="88" height="88" />
+<img src="src-tauri/icons/128x128.png?v=0.12.0" alt="Pureband icon" width="88" height="88" />
 
-# ChuaWave
+# Pureband
 
 **A sleek, lightweight internet radio player for Windows, macOS & Android — by [ChuaLabs](https://chualabs.com/).**
 
 [![by ChuaLabs](https://img.shields.io/badge/by-ChuaLabs-18201a)](https://chualabs.com/)
-[![CI](https://github.com/chuakaien/ChuaWave/actions/workflows/ci.yml/badge.svg)](https://github.com/chuakaien/ChuaWave/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/chuakaien/ChuaWave?color=38bdf8&label=release)](https://github.com/chuakaien/ChuaWave/releases/latest)
+[![CI](https://github.com/chuakaien/Pureband/actions/workflows/ci.yml/badge.svg)](https://github.com/chuakaien/Pureband/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/chuakaien/Pureband?color=38bdf8&label=release)](https://github.com/chuakaien/Pureband/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20macOS-1c1c1e)](#downloads)
 [![Stations](https://img.shields.io/badge/catalog-108%20verified%20stations-30d158)](docs/STATIONS.md)
@@ -21,7 +21,7 @@
 
 ## Overview
 
-**ChuaWave** brings a refined, distraction-free dark listening experience to both your desktop and your car dashboard—powered by a single, live-verified **108-station** global catalog ([`stations.json`](stations.json)) plus on-demand access to **45,000+ stations** via [Radio Browser](https://www.radio-browser.info/).
+**Pureband** brings a refined, distraction-free dark listening experience to both your desktop and your car dashboard—powered by a single, live-verified **108-station** global catalog ([`stations.json`](stations.json)) plus on-demand access to **45,000+ stations** via [Radio Browser](https://www.radio-browser.info/).
 
 - **Android (`android/`):** Native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app with adaptive layouts for phones, car head units, and Android Auto. Zero external dependencies required.
 - **Desktop (`src/` + `src-tauri/`):** Fast, minimal **Rust + Tauri v2** desktop app for **Windows & macOS (Apple Silicon + Intel)** with built-in WebView + `hls.js` playback, a floating always-on-top mini widget, and menu bar / system tray quick-tune controls. Zero external dependencies required.
@@ -33,36 +33,36 @@
 ### Desktop (Windows & macOS)
 
 <p align="center">
-  <img src="docs/screenshots/desktop-windows.png?v=0.12.0" alt="ChuaWave Desktop on Windows" width="760" />
+  <img src="docs/screenshots/desktop-windows.png?v=0.12.0" alt="Pureband Desktop on Windows" width="760" />
 </p>
 
 ### Android Car Split Dashboard (Landscape)
 
 <p align="center">
-  <img src="docs/screenshots/android-car-dashboard.png?v=0.12.0" alt="ChuaWave Android Car Split Dashboard" width="760" />
+  <img src="docs/screenshots/android-car-dashboard.png?v=0.12.0" alt="Pureband Android Car Split Dashboard" width="760" />
 </p>
 
 ### Android Phone & 1/3 Car Split-Screen
 
 <p align="center">
-  <img src="docs/screenshots/android-now-playing.png?v=0.12.0" alt="ChuaWave Android Now Playing" width="270" />
+  <img src="docs/screenshots/android-now-playing.png?v=0.12.0" alt="Pureband Android Now Playing" width="270" />
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/android-phone.png?v=0.12.0" alt="ChuaWave Android Station Browser" width="270" />
+  <img src="docs/screenshots/android-phone.png?v=0.12.0" alt="Pureband Android Station Browser" width="270" />
 </p>
 
 ---
 
 ## Downloads
 
-Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/ChuaWave/releases/latest):
+Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/Pureband/releases/latest):
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `ChuaWave-v0.14.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `ChuaWave-v0.14.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `ChuaWave-v0.14.0-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `ChuaWave.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `Pureband-v0.14.1-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Pureband-v0.14.1-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `Pureband-v0.14.1-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Pureband.app` into Applications—no VLC required. See first-launch note below. |
 
-> **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify ChuaWave.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/ChuaWave.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
+> **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify Pureband.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/Pureband.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 
 ---
 
@@ -84,7 +84,7 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/C
 
 ## Audio Quality Tiers
 
-Each station card displays a quality pill formatted as **`<Tier> · <Format>`** (for example `HD · AAC 320k` or `Std · AAC+ 64k`). Because modern codecs like **AAC+ (HE-AAC)** sound far better at lower bitrates than older **MP3** streams, ChuaWave ranks stations using an **MP3-equivalent score** (`bitrate × codec efficiency`) rather than raw `kbps` alone:
+Each station card displays a quality pill formatted as **`<Tier> · <Format>`** (for example `HD · AAC 320k` or `Std · AAC+ 64k`). Because modern codecs like **AAC+ (HE-AAC)** sound far better at lower bitrates than older **MP3** streams, Pureband ranks stations using an **MP3-equivalent score** (`bitrate × codec efficiency`) rather than raw `kbps` alone:
 
 ### Tier Breakdown
 
@@ -111,7 +111,7 @@ Each station card displays a quality pill formatted as **`<Tier> · <Format>`** 
 ## Architecture
 
 ```text
-ChuaWave/
+Pureband/
 ├── stations.json          # Single source of truth for all 108 curated stations
 ├── android/               # Native Android app (Kotlin, Jetpack Compose, Media3 ExoPlayer)
 │   └── app/               # Auto-syncs ../stations.json into assets on build
@@ -151,7 +151,7 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 | [**macOS Guide**](docs/MACOS.md) | Universal `.dmg` installation, Gatekeeper first-launch note, menu bar & Dock behavior |
 | [**Android Car & Auto Guide**](docs/ANDROID_CAR.md) | Sideloading on car head units, Android Auto developer setup, steering-wheel controls & car settings |
 | [**Build & Architecture**](docs/BUILDING.md) | Repository layout, toolchain prerequisites, signing, and build commands |
-| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.14.0` back to `v0.1.0` |
+| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.14.1` back to `v0.1.0` |
 
 ---
 
@@ -159,11 +159,11 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 
 Contributions are welcome—especially **station catalog updates**, broken stream fixes, and platform improvements!
 
-- Spot a dead stream or want a station added? Open a [**Station Request / Fix**](https://github.com/chuakaien/ChuaWave/issues/new?template=station_request.yml) issue or edit [`stations.json`](stations.json) directly.
+- Spot a dead stream or want a station added? Open a [**Station Request / Fix**](https://github.com/chuakaien/Pureband/issues/new?template=station_request.yml) issue or edit [`stations.json`](stations.json) directly.
 - Read [**`CONTRIBUTING.md`**](CONTRIBUTING.md) for development guidelines and pull request checks.
 
 ---
 
 ## License
 
-ChuaWave is open-source software licensed under the [**MIT License**](LICENSE).
+Pureband is open-source software licensed under the [**MIT License**](LICENSE).

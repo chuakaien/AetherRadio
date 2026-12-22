@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ChuaWaveAndroid"
+rootProject.name = "PurebandAndroid"
 include(":app")

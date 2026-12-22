@@ -1,8 +1,8 @@
 {
-  "name": "chuawave",
-  "version": "0.14.0",
+  "name": "pureband",
+  "version": "0.14.1",
   "private": true,
-  "description": "ChuaWave by ChuaLabs — Lightweight cross-platform internet radio player for Windows, macOS, and Android",
+  "description": "Pureband by ChuaLabs — Lightweight cross-platform internet radio player for Windows, macOS, and Android",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build"

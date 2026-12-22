@@ -78,7 +78,7 @@ function render(p) {
   }
 
   if (!p.station) {
-    stEl.textContent = "ChuaWave";
+    stEl.textContent = "Pureband";
     tagsEl.innerHTML = "";
     trackEl.textContent = "Select a station to play";
     trackEl.classList.add("idle");

@@ -690,7 +690,7 @@ private fun BrandMark() {
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "ChuaWave",
+                text = "Pureband",
                 color = AetherColors.Text,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -2189,7 +2189,7 @@ private fun UpdateAvailableBanner(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "ChuaWave v$version available",
+                text = "Pureband v$version available",
                 color = AetherColors.Text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -2267,7 +2267,7 @@ private fun CarSettingsDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Auto-resume on launch", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "Resume your last radio station automatically when ChuaWave opens.",
+                            "Resume your last radio station automatically when Pureband opens.",
                             color = AetherColors.Muted,
                             fontSize = 12.sp,
                         )
@@ -2311,7 +2311,7 @@ private fun CarSettingsDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Keep screen awake while playing", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "Prevents the head unit screen from dimming while ChuaWave is visible.",
+                            "Prevents the head unit screen from dimming while Pureband is visible.",
                             color = AetherColors.Muted,
                             fontSize = 12.sp,
                         )
@@ -2450,7 +2450,7 @@ private fun CarSettingsDialog(
                             Text(
                                 text = when {
                                     updateState.downloading -> "Downloading v${info.latestVersion}..."
-                                    ready -> "Install ChuaWave v${info.latestVersion}"
+                                    ready -> "Install Pureband v${info.latestVersion}"
                                     else -> "Download & Update to v${info.latestVersion}"
                                 },
                                 fontWeight = FontWeight.SemiBold,
@@ -2499,7 +2499,7 @@ private fun CarSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "ChuaWave v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
+                        text = "Pureband v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
                         color = AetherColors.Muted,
                         fontSize = 11.sp,
                         modifier = Modifier.weight(1f).padding(end = 8.dp),

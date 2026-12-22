@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
 use url::Url;
 
-const LATEST_RELEASE_API: &str = "https://api.github.com/repos/chuakaien/ChuaWave/releases/latest";
-const USER_AGENT: &str = concat!("ChuaWave/", env!("CARGO_PKG_VERSION"));
+const LATEST_RELEASE_API: &str = "https://api.github.com/repos/chuakaien/Pureband/releases/latest";
+const USER_AGENT: &str = concat!("Pureband/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdateInfo {
@@ -374,7 +374,7 @@ async fn install_windows(
         current_exe
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("ChuaWave.exe")
+            .unwrap_or("Pureband.exe")
     ));
     let can_stage_in_place = std::fs::OpenOptions::new()
         .create(true)
@@ -412,7 +412,7 @@ async fn install_windows(
         });
     }
 
-    emit_progress(app, "installing", 100, 100, "Applying update & restarting ChuaWave...");
+    emit_progress(app, "installing", 100, 100, "Applying update & restarting Pureband...");
 
     let pid = std::process::id();
     let script_path = std::env::temp_dir().join(format!("aether_self_update_{pid}.cmd"));
@@ -445,11 +445,11 @@ async fn install_windows(
         .spawn()
         .map_err(|e| format!("Failed to launch update helper: {e}"))?;
 
-    emit_progress(app, "restarting", 100, 100, "Restarting ChuaWave...");
+    emit_progress(app, "restarting", 100, 100, "Restarting Pureband...");
 
     Ok(InstallOutcome {
         restarted: true,
-        message: "Update verified! Restarting ChuaWave...".to_string(),
+        message: "Update verified! Restarting Pureband...".to_string(),
     })
 }
 
@@ -486,13 +486,13 @@ async fn install_macos(
         "ready",
         100,
         100,
-        "DMG opened — drag ChuaWave.app into Applications to finish updating.",
+        "DMG opened — drag Pureband.app into Applications to finish updating.",
     );
 
     Ok(InstallOutcome {
         restarted: false,
         message: format!(
-            "Verified & opened {safe_name}. Drag ChuaWave.app into Applications to complete the update."
+            "Verified & opened {safe_name}. Drag Pureband.app into Applications to complete the update."
         ),
     })
 }
@@ -533,7 +533,7 @@ mod tests {
     #[test]
     fn validates_trusted_github_urls() {
         assert!(is_trusted_download_url(
-            "https://github.com/chuakaien/ChuaWave/releases/download/v0.14.0/ChuaWave-v0.14.0-windows-x64.exe"
+            "https://github.com/chuakaien/Pureband/releases/download/v0.14.1/Pureband-v0.14.1-windows-x64.exe"
         ));
         assert!(is_trusted_download_url(
             "https://objects.githubusercontent.com/github-production-release-asset-2e65be/file"

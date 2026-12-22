@@ -386,7 +386,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
                     error = null,
                     dismissedBanner = if (interactive) false else _updateState.value.dismissedBanner,
                     statusMessage = when {
-                        info.hasUpdate -> "ChuaWave v${info.latestVersion} is available."
+                        info.hasUpdate -> "Pureband v${info.latestVersion} is available."
                         interactive -> "You're up to date (v${info.currentVersion})."
                         else -> null
                     },
@@ -461,7 +461,7 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     private fun triggerApkInstall(context: Context, apkFile: File) {
         if (!AppUpdater.canRequestPackageInstalls(context)) {
             _updateState.value = _updateState.value.copy(
-                statusMessage = "Allow \"Install unknown apps\" for ChuaWave, then tap Install APK.",
+                statusMessage = "Allow \"Install unknown apps\" for Pureband, then tap Install APK.",
             )
             runCatching {
                 context.startActivity(AppUpdater.buildInstallUnknownAppsIntent(context))
