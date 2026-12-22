@@ -33,21 +33,21 @@
 ### Desktop (Windows & macOS)
 
 <p align="center">
-  <img src="docs/screenshots/desktop-windows.png?v=0.12.0" alt="Pureband Desktop on Windows" width="760" />
+  <img src="docs/screenshots/desktop-windows.png?v=0.14.1" alt="Pureband Desktop on Windows" width="760" />
 </p>
 
 ### Android Car Split Dashboard (Landscape)
 
 <p align="center">
-  <img src="docs/screenshots/android-car-dashboard.png?v=0.12.0" alt="Pureband Android Car Split Dashboard" width="760" />
+  <img src="docs/screenshots/android-car-dashboard.png?v=0.14.1" alt="Pureband Android Car Split Dashboard" width="760" />
 </p>
 
 ### Android Phone & 1/3 Car Split-Screen
 
 <p align="center">
-  <img src="docs/screenshots/android-now-playing.png?v=0.12.0" alt="Pureband Android Now Playing" width="270" />
+  <img src="docs/screenshots/android-now-playing.png?v=0.14.1" alt="Pureband Android Now Playing" width="270" />
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/android-phone.png?v=0.12.0" alt="Pureband Android Station Browser" width="270" />
+  <img src="docs/screenshots/android-phone.png?v=0.14.1" alt="Pureband Android Station Browser" width="270" />
 </p>
 
 ---
