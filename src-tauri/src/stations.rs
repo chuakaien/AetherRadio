@@ -644,8 +644,22 @@ fn build_heal_queries(station_name: &str) -> Vec<String> {
     out
 }
 
+async fn is_stream_reachable(url: &str) -> bool {
+    let Ok(client) = reqwest::Client::builder()
+        .user_agent(concat!("Pureband/", env!("CARGO_PKG_VERSION")))
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .build()
+    else {
+        return false;
+    };
+    matches!(
+        tokio::time::timeout(std::time::Duration::from_secs(6), client.get(url).send()).await,
+        Ok(Ok(resp)) if resp.status().is_success()
+    )
+}
+
 /// Queries Radio Browser for a live replacement stream URL when a station's URL fails.
-/// Filters out the failing normalized URL so we always try a genuinely different live feed.
+/// Filters out the failing normalized URL and verifies reachability before returning.
 pub async fn find_replacement_stream_url(station: &Station) -> Option<String> {
     let bad_key = normalize_stream_url(&station.url);
     let queries = build_heal_queries(&station.name);
@@ -660,22 +674,22 @@ pub async fn find_replacement_stream_url(station: &Station) -> Option<String> {
 
     for q in &queries {
         if let Ok(rows) = search_radio_browser(Some(q.clone()), cc.clone()).await {
-            if let Some(pick) = rows.into_iter().find(|cand| {
+            for cand in rows.into_iter().take(4) {
                 let ck = normalize_stream_url(&cand.url);
-                !ck.is_empty() && ck != bad_key
-            }) {
-                return Some(pick.url);
+                if !ck.is_empty() && ck != bad_key && is_stream_reachable(&cand.url).await {
+                    return Some(cand.url);
+                }
             }
         }
     }
     if cc.is_some() {
         for q in &queries {
             if let Ok(rows) = search_radio_browser(Some(q.clone()), None).await {
-                if let Some(pick) = rows.into_iter().find(|cand| {
+                for cand in rows.into_iter().take(3) {
                     let ck = normalize_stream_url(&cand.url);
-                    !ck.is_empty() && ck != bad_key
-                }) {
-                    return Some(pick.url);
+                    if !ck.is_empty() && ck != bad_key && is_stream_reachable(&cand.url).await {
+                        return Some(cand.url);
+                    }
                 }
             }
         }

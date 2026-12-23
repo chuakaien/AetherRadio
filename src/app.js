@@ -119,41 +119,55 @@ function renderNowPlaying() {
   const nextArt = p.artwork_url || p.station?.logo || "";
   const isStationLogo = !p.artwork_url && Boolean(p.station?.logo);
   if (artBox && artImg) {
-    if (nextArt) {
-      if (artImg.dataset.src !== nextArt || artImg.dataset.isLogo !== String(isStationLogo)) {
-        artImg.dataset.src = nextArt;
-        artImg.dataset.isLogo = String(isStationLogo);
-        artImg.onload = () => {
-          if (artImg.dataset.src === nextArt) {
-            const nw = artImg.naturalWidth || 0;
-            const nh = artImg.naturalHeight || 0;
-            if (isStationLogo && (nw < 48 || nh < 48)) {
-              artImg.style.display = "none";
-              artBox.classList.remove("has-art", "is-logo");
-              return;
-            }
-            const ratio = nw > 0 && nh > 0 ? Math.max(nw / nh, nh / nw) : 1;
-            const nonSquareLogo = isStationLogo && ratio > 1.15;
-            artImg.style.display = "block";
-            artBox.classList.add("has-art");
-            artBox.classList.toggle("is-logo", nonSquareLogo);
-          }
-        };
-        artImg.onerror = () => {
-          if (!isStationLogo && p.station?.logo && p.station.logo !== nextArt) {
-            artImg.dataset.src = p.station.logo;
-            artImg.dataset.isLogo = "true";
-            artImg.src = p.station.logo;
-            return;
-          }
+    const loadDeckArt = (targetUrl, asLogo, fallbackLogoUrl) => {
+      artImg.dataset.src = targetUrl;
+      artImg.dataset.isLogo = String(asLogo);
+      artImg.dataset.loaded = "false";
+      artImg.onload = () => {
+        if (artImg.dataset.src !== targetUrl) return;
+        const nw = artImg.naturalWidth || 0;
+        const nh = artImg.naturalHeight || 0;
+        if (asLogo && (nw < 48 || nh < 48)) {
           artImg.style.display = "none";
           artBox.classList.remove("has-art", "is-logo");
-        };
-        artImg.src = nextArt;
+          return;
+        }
+        const ratio = nw > 0 && nh > 0 ? Math.max(nw / nh, nh / nw) : 1;
+        const nonSquareLogo = asLogo && ratio > 1.15;
+        artImg.dataset.loaded = "true";
+        artImg.style.display = "block";
+        artBox.classList.add("has-art");
+        artBox.classList.toggle("is-logo", nonSquareLogo);
+      };
+      artImg.onerror = () => {
+        if (artImg.dataset.src !== targetUrl) return;
+        if (!asLogo && fallbackLogoUrl && fallbackLogoUrl !== targetUrl) {
+          loadDeckArt(fallbackLogoUrl, true, "");
+          return;
+        }
+        artImg.dataset.src = "";
+        artImg.dataset.loaded = "false";
+        artImg.style.display = "none";
+        artBox.classList.remove("has-art", "is-logo");
+      };
+      artImg.src = targetUrl;
+      // Handle already-cached images where onload may already have fired synchronously
+      if (artImg.complete && artImg.naturalWidth > 0) {
+        artImg.onload();
+      }
+    };
+
+    if (nextArt) {
+      const sameTarget =
+        artImg.dataset.src === nextArt && artImg.dataset.isLogo === String(isStationLogo);
+      const shouldRetry = !sameTarget || (p.status === "playing" && artImg.dataset.loaded !== "true" && !artImg.src);
+      if (shouldRetry) {
+        loadDeckArt(nextArt, isStationLogo, p.station?.logo || "");
       }
     } else {
       artImg.dataset.src = "";
       artImg.dataset.isLogo = "";
+      artImg.dataset.loaded = "false";
       artImg.removeAttribute("src");
       artImg.style.display = "none";
       artBox.classList.remove("has-art", "is-logo");
@@ -263,6 +277,11 @@ function renderStations() {
   const list = filteredStations();
   const activeId = state.player?.station?.id;
   const isExplore = state.scope === "explore";
+
+  // Keep backend Prev/Next queue (Mini Widget, System Tray, Media Keys) synced with active tab
+  if (!isExplore && tauriInvoke) {
+    invoke("set_active_queue", { stationIds: list.map((s) => s.id) }).catch(() => {});
+  }
 
   if (isExplore) {
     el("stationCountLabel").textContent = `${list.length} global results • ${state.stations.length} saved stations`;
@@ -512,10 +531,34 @@ async function init() {
   el("discoverCountry").addEventListener("change", runExploreSearch);
   el("discoverSearchBtn").addEventListener("click", runExploreSearch);
 
+  const stepInActiveTab = async (direction) => {
+    const list = filteredStations();
+    if (!list.length) {
+      await invoke("step_station", { direction });
+      return;
+    }
+    const curId = state.player?.station?.id;
+    const idx = list.findIndex((s) => s.id === curId);
+    const target =
+      direction >= 0
+        ? idx < 0
+          ? list[0]
+          : list[(idx + 1) % list.length]
+        : idx <= 0
+          ? list[list.length - 1]
+          : list[idx - 1];
+    if (!target) return;
+    if (state.scope === "explore") {
+      await invoke("play_external_station", { station: target });
+    } else {
+      await invoke("play_station", { stationId: target.id });
+    }
+  };
+
   el("playPauseBtn").addEventListener("click", () => invoke("toggle_play_pause"));
   el("stopBtn").addEventListener("click", () => invoke("stop_playback"));
-  el("prevBtn").addEventListener("click", () => invoke("step_station", { direction: -1 }));
-  el("nextBtn").addEventListener("click", () => invoke("step_station", { direction: 1 }));
+  el("prevBtn").addEventListener("click", () => stepInActiveTab(-1).catch((e) => showUiError(String(e))));
+  el("nextBtn").addEventListener("click", () => stepInActiveTab(1).catch((e) => showUiError(String(e))));
 
   el("volumeSlider").addEventListener("input", (e) => {
     invoke("set_volume", { volume: Number(e.target.value) });

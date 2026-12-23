@@ -97,6 +97,7 @@ struct InnerState {
     leveler_db: Option<f32>,
     session_id: u64,
     healed_station_id: Option<String>,
+    active_queue_ids: Vec<String>,
     widget_positioned: bool,
     widget_save_seq: u64,
 }
@@ -588,6 +589,12 @@ async fn stop_playback(app: AppHandle, state: State<'_, AppState>) -> Result<Pla
 }
 
 #[tauri::command]
+fn set_active_queue(state: State<'_, AppState>, station_ids: Vec<String>) {
+    let mut guard = state.inner.lock().unwrap();
+    guard.active_queue_ids = station_ids;
+}
+
+#[tauri::command]
 async fn step_station(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -595,17 +602,33 @@ async fn step_station(
 ) -> Result<PlayerSnapshot, String> {
     let next_st = {
         let guard = state.inner.lock().unwrap();
-        if guard.stations.is_empty() {
+        let queue: Vec<Station> = if !guard.active_queue_ids.is_empty() {
+            guard
+                .active_queue_ids
+                .iter()
+                .filter_map(|id| guard.stations.iter().find(|s| &s.id == id).cloned())
+                .collect()
+        } else {
+            guard.stations.clone()
+        };
+        let list = if queue.is_empty() {
+            &guard.stations
+        } else {
+            &queue
+        };
+        if list.is_empty() {
             return Ok(state.snapshot());
         }
-        let idx = guard
+        let cur_idx = guard
             .current_station
             .as_ref()
-            .and_then(|c| guard.stations.iter().position(|s| s.id == c.id))
-            .unwrap_or(0);
-        let len = guard.stations.len() as isize;
-        let next_idx = ((idx as isize + if direction >= 0 { 1 } else { -1 }).rem_euclid(len)) as usize;
-        guard.stations[next_idx].clone()
+            .and_then(|c| list.iter().position(|s| s.id == c.id));
+        let len = list.len() as isize;
+        let next_idx = match cur_idx {
+            Some(idx) => ((idx as isize + if direction >= 0 { 1 } else { -1 }).rem_euclid(len)) as usize,
+            None => if direction >= 0 { 0 } else { list.len() - 1 },
+        };
+        list[next_idx].clone()
     };
     start_station_playback(&app, &state, next_st).await
 }
@@ -1161,6 +1184,7 @@ pub fn run() {
             leveler_db: None,
             session_id: 0,
             healed_station_id: None,
+            active_queue_ids: Vec::new(),
             widget_positioned: false,
             widget_save_seq: 0,
         }),
@@ -1344,6 +1368,7 @@ pub fn run() {
             play_external_station,
             toggle_play_pause,
             stop_playback,
+            set_active_queue,
             step_station,
             set_volume,
             set_mute,

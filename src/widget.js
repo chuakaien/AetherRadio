@@ -37,26 +37,38 @@ function render(p) {
   const nextArt = p.artwork_url || p.station?.logo || "";
   const isStationLogo = !p.artwork_url && Boolean(p.station?.logo);
   if (artEl) {
+    const loadWidgetArt = (targetUrl, asLogo, fallbackLogoUrl) => {
+      artEl.dataset.src = targetUrl;
+      artEl.dataset.isLogo = String(asLogo);
+      artEl.onload = () => {
+        if (artEl.dataset.src !== targetUrl) return;
+        const nw = artEl.naturalWidth || 0;
+        const nh = artEl.naturalHeight || 0;
+        const ratio = nw > 0 && nh > 0 ? Math.max(nw / nh, nh / nw) : 1;
+        artEl.classList.toggle("is-logo", asLogo && ratio > 1.15);
+        artEl.style.display = "block";
+        if (pulseEl) pulseEl.style.display = "none";
+      };
+      artEl.onerror = () => {
+        if (artEl.dataset.src !== targetUrl) return;
+        if (!asLogo && fallbackLogoUrl && fallbackLogoUrl !== targetUrl) {
+          loadWidgetArt(fallbackLogoUrl, true, "");
+          return;
+        }
+        artEl.dataset.src = "";
+        artEl.style.display = "none";
+        artEl.classList.remove("is-logo");
+        if (pulseEl) pulseEl.style.display = "";
+      };
+      artEl.src = targetUrl;
+      if (artEl.complete && artEl.naturalWidth > 0) {
+        artEl.onload();
+      }
+    };
+
     if (nextArt) {
       if (artEl.dataset.src !== nextArt || artEl.dataset.isLogo !== String(isStationLogo)) {
-        artEl.dataset.src = nextArt;
-        artEl.dataset.isLogo = String(isStationLogo);
-        artEl.onload = () => {
-          if (artEl.dataset.src === nextArt) {
-            const nw = artEl.naturalWidth || 0;
-            const nh = artEl.naturalHeight || 0;
-            const ratio = nw > 0 && nh > 0 ? Math.max(nw / nh, nh / nw) : 1;
-            artEl.classList.toggle("is-logo", isStationLogo && ratio > 1.15);
-            artEl.style.display = "block";
-            if (pulseEl) pulseEl.style.display = "none";
-          }
-        };
-        artEl.onerror = () => {
-          artEl.style.display = "none";
-          artEl.classList.remove("is-logo");
-          if (pulseEl) pulseEl.style.display = "";
-        };
-        artEl.src = nextArt;
+        loadWidgetArt(nextArt, isStationLogo, p.station?.logo || "");
       }
     } else {
       artEl.dataset.src = "";

@@ -7,6 +7,10 @@
   let activeIsHls = false;
   let triedFallback = false;
   let recoverAttempts = 0;
+  let directRetryCount = 0;
+  let isTearingDown = false;
+  let retryTimer = null;
+  let connectWatchdog = null;
   let lastReportedStatus = "";
   let lastReportedBitrate = null;
 
@@ -216,6 +220,8 @@
 
     audioEl.addEventListener("playing", () => {
       recoverAttempts = 0;
+      directRetryCount = 0;
+      clearTimers();
       reportState("playing", null, lastReportedBitrate);
     });
 
@@ -226,11 +232,28 @@
     });
 
     audioEl.addEventListener("error", () => {
-      if (activeSessionId === 0 || !activeProxyUrl) return;
+      if (isTearingDown || activeSessionId === 0 || !activeProxyUrl || !audioEl.getAttribute("src")) {
+        return;
+      }
       // If direct playback failed, try HLS once in case the stream redirected to .m3u8
       if (!activeIsHls && !triedFallback && global.Hls && global.Hls.isSupported()) {
         triedFallback = true;
         startHls(activeSessionId, activeProxyUrl);
+        return;
+      }
+      // Retry transient network drops cleanly before giving up
+      if (!activeIsHls && directRetryCount < 2) {
+        const retrySid = activeSessionId;
+        const retryUrl = activeProxyUrl;
+        directRetryCount += 1;
+        const waitMs = directRetryCount === 1 ? 1200 : 2500;
+        reportState("buffering", null, lastReportedBitrate);
+        clearTimers();
+        retryTimer = setTimeout(() => {
+          if (activeSessionId === retrySid) {
+            startDirect(retrySid, retryUrl);
+          }
+        }, waitMs);
         return;
       }
       const code = audioEl.error ? audioEl.error.code : 0;
@@ -238,6 +261,7 @@
         code === 4
           ? "Stream format not supported or station is offline."
           : "Unable to connect to stream. The station may be temporarily offline.";
+      clearTimers();
       reportState("stopped", msg, null);
     });
 
@@ -269,7 +293,39 @@
     }).catch(() => {});
   }
 
+  function clearTimers() {
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    if (connectWatchdog) {
+      clearTimeout(connectWatchdog);
+      connectWatchdog = null;
+    }
+  }
+
+  function armConnectWatchdog(sessionId, proxyUrl, isHls) {
+    if (connectWatchdog) {
+      clearTimeout(connectWatchdog);
+    }
+    connectWatchdog = setTimeout(() => {
+      connectWatchdog = null;
+      if (activeSessionId !== sessionId || lastReportedStatus === "playing") return;
+      if (directRetryCount < 2) {
+        directRetryCount += 1;
+        reportState("buffering", null, lastReportedBitrate);
+        if (isHls && global.Hls && global.Hls.isSupported()) {
+          startHls(sessionId, proxyUrl);
+        } else {
+          startDirect(sessionId, proxyUrl);
+        }
+      }
+    }, 14000);
+  }
+
   function teardownPlayback() {
+    isTearingDown = true;
+    clearTimers();
     if (hls) {
       try {
         hls.destroy();
@@ -280,9 +336,11 @@
       try {
         audioEl.pause();
         audioEl.removeAttribute("src");
-        audioEl.load();
       } catch (_) {}
     }
+    setTimeout(() => {
+      isTearingDown = false;
+    }, 0);
   }
 
   function decodeId3Text(bytes) {
@@ -370,14 +428,26 @@
 
   function startDirect(sessionId, proxyUrl) {
     teardownPlayback();
+    isTearingDown = false;
     activeIsHls = false;
     const el = ensureAudioElement();
+    armConnectWatchdog(sessionId, proxyUrl, false);
     el.src = proxyUrl;
     el.play().catch((err) => {
       if (activeSessionId !== sessionId) return;
+      if (err && err.name === "AbortError") return;
       if (!triedFallback && global.Hls && global.Hls.isSupported()) {
         triedFallback = true;
         startHls(sessionId, proxyUrl);
+        return;
+      }
+      if (directRetryCount < 2) {
+        directRetryCount += 1;
+        retryTimer = setTimeout(() => {
+          if (activeSessionId === sessionId) {
+            startDirect(sessionId, proxyUrl);
+          }
+        }, 1200);
         return;
       }
       reportState("stopped", `Playback failed: ${err && err.message ? err.message : err}`, null);
@@ -399,6 +469,7 @@
 
   function startHls(sessionId, proxyUrl) {
     teardownPlayback();
+    isTearingDown = false;
     activeIsHls = true;
     const el = ensureAudioElement();
     const HlsCtor = global.Hls;
@@ -406,6 +477,7 @@
       startDirect(sessionId, proxyUrl);
       return;
     }
+    armConnectWatchdog(sessionId, proxyUrl, true);
 
     const instance = new HlsCtor({
       enableWorker: !isAppleWebKit,
@@ -519,6 +591,7 @@
         activeProxyUrl = cmd.proxy_url;
         triedFallback = false;
         recoverAttempts = 0;
+        directRetryCount = 0;
         lastReportedStatus = "buffering";
         lastReportedBitrate = null;
         ensureAudioElement();

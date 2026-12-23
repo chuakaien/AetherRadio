@@ -167,22 +167,40 @@ class ArtworkResolver(private val httpClient: OkHttpClient) {
     }
 
     private fun downloadArtwork(url: String, minDimPx: Int = 1): ResolvedArtwork? {
-        return try {
-            val req = Request.Builder()
-                .url(url)
-                .header("User-Agent", StationRepository.USER_AGENT)
-                .build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val bytes = resp.body?.bytes() ?: return null
-                if (bytes.isEmpty() || bytes.size > MAX_IMAGE_BYTES) return null
-                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-                if (bmp.width < minDimPx || bmp.height < minDimPx) return null
-                ResolvedArtwork(url = url, bytes = bytes, bitmap = bmp)
+        val browserUa =
+            "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        for (attempt in 0..1) {
+            val ua = if (attempt == 0) StationRepository.USER_AGENT else browserUa
+            try {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", ua)
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        if (attempt == 0 && (resp.code == 403 || resp.code >= 500)) {
+                            // Retry once with standard browser UA or after transient 5xx
+                            return@use
+                        }
+                        return null
+                    }
+                    val bytes = resp.body?.bytes() ?: return null
+                    if (bytes.isEmpty() || bytes.size > MAX_IMAGE_BYTES) return null
+                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+                    if (bmp.width < minDimPx || bmp.height < minDimPx) return null
+                    return ResolvedArtwork(url = url, bytes = bytes, bitmap = bmp)
+                }
+            } catch (_: Exception) {
+                if (attempt == 0) {
+                    try {
+                        Thread.sleep(450L)
+                    } catch (_: InterruptedException) {
+                        return null
+                    }
+                }
             }
-        } catch (_: Exception) {
-            null
         }
+        return null
     }
 
     companion object {

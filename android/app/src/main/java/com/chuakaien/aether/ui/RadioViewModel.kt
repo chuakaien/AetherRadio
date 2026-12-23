@@ -181,9 +181,22 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
 
         val lastId = settings.lastStationId ?: return
         val lastStation = repository.findStationById(lastId) ?: return
-        val scopeList = repository.stationsForScope(settings.lastScope)
-            .takeIf { list -> list.any { it.id == lastStation.id } }
-            ?: repository.stations.value
+        val favList = repository.stationsForScope(StationScope.FAVORITES)
+        val scopeList = when {
+            favList.any { it.id == lastStation.id } -> {
+                _selectedScope.value = StationScope.FAVORITES
+                favList
+            }
+            else -> {
+                val savedList = repository.stationsForScope(settings.lastScope)
+                if (savedList.any { it.id == lastStation.id }) {
+                    _selectedScope.value = settings.lastScope
+                    savedList
+                } else {
+                    repository.stations.value
+                }
+            }
+        }
 
         playStationFromList(lastStation, scopeList)
     }
@@ -280,37 +293,27 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun skipNext() {
-        val controller = mediaController ?: return
-        if (controller.mediaItemCount > 1) {
-            controller.seekToNext()
-            controller.prepare()
-            controller.play()
-        } else {
-            val list = uiState.value.visibleStations
-            if (list.isNotEmpty()) {
-                val curId = PlaybackBus.state.value.station?.id
-                val idx = list.indexOfFirst { it.id == curId }
-                val next = list[(idx + 1) % list.size]
-                playStationFromList(next, list)
-            }
-        }
+        stepInActiveTab(direction = 1)
     }
 
     fun skipPrevious() {
-        val controller = mediaController ?: return
-        if (controller.mediaItemCount > 1) {
-            controller.seekToPrevious()
-            controller.prepare()
-            controller.play()
-        } else {
-            val list = uiState.value.visibleStations
-            if (list.isNotEmpty()) {
-                val curId = PlaybackBus.state.value.station?.id
-                val idx = list.indexOfFirst { it.id == curId }
-                val prev = if (idx <= 0) list.last() else list[idx - 1]
-                playStationFromList(prev, list)
-            }
+        stepInActiveTab(direction = -1)
+    }
+
+    private fun stepInActiveTab(direction: Int) {
+        val list = uiState.value.visibleStations.ifEmpty {
+            repository.stationsForScope(repository.settings.value.lastScope)
+                .ifEmpty { repository.stations.value }
         }
+        if (list.isEmpty()) return
+        val curId = PlaybackBus.state.value.station?.id
+        val idx = list.indexOfFirst { it.id == curId }
+        val target = if (direction >= 0) {
+            if (idx < 0) list.first() else list[(idx + 1) % list.size]
+        } else {
+            if (idx <= 0) list.last() else list[idx - 1]
+        }
+        playStationFromList(target, list)
     }
 
     fun toggleFavorite(station: Station) {

@@ -93,8 +93,9 @@ class RadioPlaybackService : MediaLibraryService() {
         refreshStationCache()
 
         val okHttp = OkHttpClient.Builder()
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(25, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
             .addInterceptor { chain ->
@@ -283,23 +284,21 @@ class RadioPlaybackService : MediaLibraryService() {
     }
 
     private fun handleOverlaySkip(direction: Int) {
-        if (exoPlayer.mediaItemCount > 1) {
+        val list = repository.stationsForScope(repository.settings.value.lastScope)
+            .ifEmpty { repository.stations.value }
+        if (list.isNotEmpty()) {
+            val curId = PlaybackBus.state.value.station?.id
+            val idx = list.indexOfFirst { it.id == curId }
+            val target = if (direction >= 0) {
+                if (idx < 0) list.first() else list[(idx + 1) % list.size]
+            } else {
+                if (idx <= 0) list.last() else list[idx - 1]
+            }
+            handleOverlayPlayStation(target, list)
+        } else if (exoPlayer.mediaItemCount > 1) {
             if (direction >= 0) carPlayer.seekToNext() else carPlayer.seekToPrevious()
             exoPlayer.prepare()
             exoPlayer.play()
-        } else {
-            val list = repository.stationsForScope(repository.settings.value.lastScope)
-                .ifEmpty { repository.stations.value }
-            if (list.isNotEmpty()) {
-                val curId = PlaybackBus.state.value.station?.id
-                val idx = list.indexOfFirst { it.id == curId }
-                val target = if (direction >= 0) {
-                    list[(idx + 1) % list.size]
-                } else {
-                    if (idx <= 0) list.last() else list[idx - 1]
-                }
-                handleOverlayPlayStation(target, list)
-            }
         }
     }
 
@@ -336,6 +335,8 @@ class RadioPlaybackService : MediaLibraryService() {
         telemetryJob = serviceScope.launch {
             val window = ArrayDeque<Pair<Long, Long>>() // (timestampMs, totalBytes)
             var lastToken = telemetryResetToken
+            var stalledBufferingTicks = 0
+            var lastSeenTotalBytes = transferredBytes.get()
             while (true) {
                 delay(1_500L)
                 val curToken = telemetryResetToken
@@ -348,6 +349,8 @@ class RadioPlaybackService : MediaLibraryService() {
                 if (!active || curToken != lastToken) {
                     window.clear()
                     lastToken = curToken
+                    stalledBufferingTicks = 0
+                    lastSeenTotalBytes = transferredBytes.get()
                     if (!active) {
                         PlaybackBus.update {
                             if (it.streamKbs != null || it.streamKbps != null || it.levelerDb != null) {
@@ -367,6 +370,24 @@ class RadioPlaybackService : MediaLibraryService() {
 
                 val now = System.currentTimeMillis()
                 val total = transferredBytes.get()
+
+                // Buffering stall watchdog: if ExoPlayer hangs in STATE_BUFFERING with zero bytes
+                // for ~10.5s (half-open socket after network hiccup), nudge reconnect cleanly.
+                if (exoPlayer.playbackState == Player.STATE_BUFFERING && reconnectJob?.isActive != true) {
+                    if (total == lastSeenTotalBytes) {
+                        stalledBufferingTicks += 1
+                        if (stalledBufferingTicks >= 7 && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                            stalledBufferingTicks = 0
+                            scheduleReconnect("Connection timed out")
+                            continue
+                        }
+                    } else {
+                        stalledBufferingTicks = 0
+                    }
+                } else {
+                    stalledBufferingTicks = 0
+                }
+                lastSeenTotalBytes = total
                 if (window.isEmpty()) {
                     window.addLast(now to total)
                     PlaybackBus.update { cur ->
@@ -450,11 +471,12 @@ class RadioPlaybackService : MediaLibraryService() {
 
     private fun stationFromMediaItem(item: MediaItem): Station? {
         val id = stripCategoryPrefix(item.mediaId)
-        stationCache[id]?.let { return it }
+        // Prefer latest repository station first so updated logos/metadata are always fresh
         repository.findStationById(id)?.let {
             stationCache[id] = it
             return it
         }
+        stationCache[id]?.let { return it }
         val extras = item.mediaMetadata.extras ?: return null
         val url = extras.getString(EXTRA_URL) ?: item.localConfiguration?.uri?.toString() ?: return null
         val name = extras.getString(EXTRA_NAME) ?: item.mediaMetadata.title?.toString() ?: return null
@@ -506,26 +528,8 @@ class RadioPlaybackService : MediaLibraryService() {
                     status = deriveStatus(),
                 )
             }
-            if (station != null && !station.logo.isNullOrBlank()) {
-                val targetStationId = station.id
-                logoJob = serviceScope.launch {
-                    val logo = artworkResolver.resolveLogo(station.logo)
-                    val curStation = currentStationFromPlayer()
-                    if (curStation?.id == targetStationId && logo != null) {
-                        currentStationLogo = logo
-                        val hasTrackArt = PlaybackBus.state.value.artworkBitmap != null
-                        if (!hasTrackArt) {
-                            carPlayer.updateStationContext(curStation, lastArtworkTrack, logo)
-                        }
-                        PlaybackBus.update {
-                            if (it.station?.id == targetStationId) {
-                                it.copy(stationLogoBitmap = logo.bitmap)
-                            } else {
-                                it
-                            }
-                        }
-                    }
-                }
+            if (station != null) {
+                ensureStationLogoLoaded(station)
             }
         }
 
@@ -534,6 +538,9 @@ class RadioPlaybackService : MediaLibraryService() {
                 cancelReconnect()
             }
             val station = currentStationFromPlayer()
+            if (playbackState == Player.STATE_READY && station != null) {
+                ensureStationLogoLoaded(station)
+            }
             PlaybackBus.update {
                 it.copy(
                     station = station ?: it.station,
@@ -547,6 +554,7 @@ class RadioPlaybackService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
                 cancelReconnect()
+                currentStationFromPlayer()?.let { ensureStationLogoLoaded(it) }
             }
             PlaybackBus.update {
                 it.copy(
@@ -687,11 +695,41 @@ class RadioPlaybackService : MediaLibraryService() {
         reconnectAttempts = 0
     }
 
+    private fun ensureStationLogoLoaded(station: Station) {
+        val logoUrl = station.logo?.trim().orEmpty()
+        if (logoUrl.isEmpty()) return
+        if (currentStationLogo?.url == logoUrl && PlaybackBus.state.value.stationLogoBitmap != null) return
+        if (logoJob?.isActive == true) return
+        val targetStationId = station.id
+        logoJob = serviceScope.launch {
+            val logo = artworkResolver.resolveLogo(logoUrl)
+            val curStation = currentStationFromPlayer()
+            if (curStation?.id == targetStationId && logo != null) {
+                currentStationLogo = logo
+                val hasTrackArt = PlaybackBus.state.value.artworkBitmap != null
+                if (!hasTrackArt) {
+                    carPlayer.updateStationContext(curStation, lastArtworkTrack, logo)
+                }
+                PlaybackBus.update {
+                    if (it.station?.id == targetStationId) {
+                        it.copy(stationLogoBitmap = logo.bitmap)
+                    } else {
+                        it
+                    }
+                }
+            }
+        }
+    }
+
     private fun scheduleReconnect(reason: String) {
         reconnectJob?.cancel()
         reconnectAttempts += 1
         val attempt = reconnectAttempts
-        val delayMs = (attempt * 2_000L).coerceAtMost(10_000L)
+        val delayMs = when (attempt) {
+            1 -> 1_000L
+            2 -> 2_500L
+            else -> (attempt * 2_000L).coerceAtMost(8_000L)
+        }
 
         PlaybackBus.update {
             it.copy(
@@ -703,7 +741,8 @@ class RadioPlaybackService : MediaLibraryService() {
 
         reconnectJob = serviceScope.launch {
             val curStation = currentStationFromPlayer()
-            if (attempt == 2 && curStation != null && autoHealAttemptedStationId != curStation.id) {
+            // Only fall back to Radio Browser after 2 direct retries fail so brief hiccups never replace a good feed
+            if (attempt == 3 && curStation != null && autoHealAttemptedStationId != curStation.id) {
                 autoHealAttemptedStationId = curStation.id
                 PlaybackBus.update {
                     it.copy(
@@ -728,6 +767,7 @@ class RadioPlaybackService : MediaLibraryService() {
             }
             delay(delayMs)
             if (exoPlayer.currentMediaItem != null) {
+                exoPlayer.seekToDefaultPosition()
                 exoPlayer.prepare()
                 exoPlayer.play()
             }

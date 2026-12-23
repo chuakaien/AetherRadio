@@ -292,22 +292,37 @@ class StationRepository private constructor(private val appContext: Context) {
         val queries = buildHealQueries(station.name)
         val cc = station.country.trim().uppercase().takeIf { it.length == 2 && it != "GL" }
 
+        fun isStreamReachable(url: String): Boolean {
+            return runCatching {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", USER_AGENT)
+                    .get()
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    resp.isSuccessful
+                }
+            }.getOrDefault(false)
+        }
+
         for (q in queries) {
             val res = searchRadioBrowser(query = q, countryCode = cc).getOrNull().orEmpty()
-            val pick = res.firstOrNull { cand ->
+            for (cand in res.take(4)) {
                 val ck = normalizeStreamUrl(cand.url)
-                ck.isNotEmpty() && ck != badKey
+                if (ck.isNotEmpty() && ck != badKey && isStreamReachable(cand.url)) {
+                    return@withContext cand.url
+                }
             }
-            if (pick != null) return@withContext pick.url
         }
         if (cc != null) {
             for (q in queries) {
                 val res = searchRadioBrowser(query = q, countryCode = null).getOrNull().orEmpty()
-                val pick = res.firstOrNull { cand ->
+                for (cand in res.take(3)) {
                     val ck = normalizeStreamUrl(cand.url)
-                    ck.isNotEmpty() && ck != badKey
+                    if (ck.isNotEmpty() && ck != badKey && isStreamReachable(cand.url)) {
+                        return@withContext cand.url
+                    }
                 }
-                if (pick != null) return@withContext pick.url
             }
         }
         null

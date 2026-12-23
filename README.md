@@ -58,9 +58,9 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/P
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Pureband-v0.14.1-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Pureband-v0.14.1-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `Pureband-v0.14.1-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Pureband.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `Pureband-v0.14.2-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Pureband-v0.14.2-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `Pureband-v0.14.2-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Pureband.app` into Applications—no VLC required. See first-launch note below. |
 
 > **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify Pureband.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/Pureband.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 

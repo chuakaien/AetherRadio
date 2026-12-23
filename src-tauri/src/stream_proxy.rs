@@ -354,6 +354,94 @@ async fn write_simple_response(
     socket.flush().await
 }
 
+fn extract_playlist_stream_url(body: &str, base_url: &Url) -> Option<Url> {
+    for raw_line in body.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') || line.starts_with('[') {
+            continue;
+        }
+        // PLS format: File1=https://...
+        let candidate = if let Some((k, v)) = line.split_once('=') {
+            if k.trim().to_ascii_lowercase().starts_with("file") {
+                v.trim()
+            } else {
+                continue;
+            }
+        } else {
+            line
+        };
+        if candidate.starts_with("http://") || candidate.starts_with("https://") {
+            if let Ok(u) = Url::parse(candidate) {
+                return Some(u);
+            }
+        } else if let Ok(u) = base_url.join(candidate) {
+            if u.scheme() == "http" || u.scheme() == "https" {
+                return Some(u);
+            }
+        }
+    }
+    None
+}
+
+async fn fetch_upstream_with_retry(
+    client: &reqwest::Client,
+    target_url: &Url,
+) -> Result<reqwest::Response, String> {
+    let browser_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    let first = tokio::time::timeout(
+        std::time::Duration::from_secs(12),
+        client.get(target_url.clone()).send(),
+    )
+    .await;
+
+    let mut resp = match first {
+        Ok(Ok(r)) => r,
+        Ok(Err(e)) => {
+            // Brief retry once on transient TCP reset / TLS hiccup
+            tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+            match tokio::time::timeout(
+                std::time::Duration::from_secs(12),
+                client.get(target_url.clone()).send(),
+            )
+            .await
+            {
+                Ok(Ok(r2)) => r2,
+                Ok(Err(e2)) => return Err(format!("Upstream error: {e2}")),
+                Err(_) => return Err(format!("Upstream timed out ({e})")),
+            }
+        }
+        Err(_) => return Err("Upstream connection timed out".to_string()),
+    };
+
+    // Some broadcasters (e.g. SomaFM) return 403 to non-browser User-Agents; retry once with a standard UA.
+    if resp.status() == reqwest::StatusCode::FORBIDDEN {
+        if let Ok(Ok(r2)) = tokio::time::timeout(
+            std::time::Duration::from_secs(12),
+            client
+                .get(target_url.clone())
+                .header(reqwest::header::USER_AGENT, browser_ua)
+                .send(),
+        )
+        .await
+        {
+            resp = r2;
+        }
+    } else if resp.status().is_server_error() {
+        tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+        if let Ok(Ok(r2)) = tokio::time::timeout(
+            std::time::Duration::from_secs(12),
+            client.get(target_url.clone()).send(),
+        )
+        .await
+        {
+            resp = r2;
+        }
+    }
+
+    Ok(resp)
+}
+
 async fn handle_connection(
     mut socket: TcpStream,
     client: reqwest::Client,
@@ -390,15 +478,6 @@ async fn handle_connection(
         return Ok(());
     }
 
-    let mut range_header: Option<String> = None;
-    for line in lines {
-        if let Some((k, v)) = line.split_once(':') {
-            if k.trim().eq_ignore_ascii_case("range") {
-                range_header = Some(v.trim().to_string());
-            }
-        }
-    }
-
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     if path != "/stream" {
         write_simple_response(&mut socket, "404 Not Found", "text/plain", b"Not Found").await?;
@@ -428,35 +507,46 @@ async fn handle_connection(
         return Ok(());
     }
 
-    let mut upstream_req = client.get(parsed_url.clone());
-    if let Some(ref r) = range_header {
-        upstream_req = upstream_req.header("Range", r);
-    }
-
-    let mut resp = match upstream_req.send().await {
+    // Never forward WebView2 `Range: bytes=0-` to infinite live radio servers (many Icecast/Shoutcast hosts reject or stall on Range).
+    let mut resp = match fetch_upstream_with_retry(&client, &parsed_url).await {
         Ok(r) => r,
-        Err(e) => {
-            let msg = format!("Upstream error: {e}");
+        Err(msg) => {
             write_simple_response(&mut socket, "502 Bad Gateway", "text/plain", msg.as_bytes()).await?;
             return Ok(());
         }
     };
 
-    // Some broadcasters (e.g. SomaFM) return 403 to non-browser User-Agents; retry once with a standard UA.
-    if resp.status() == reqwest::StatusCode::FORBIDDEN {
-        let mut retry_req = client.get(parsed_url.clone()).header(
-            reqwest::header::USER_AGENT,
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        );
-        if let Some(ref r) = range_header {
-            retry_req = retry_req.header("Range", r);
-        }
-        if let Ok(r2) = retry_req.send().await {
-            resp = r2;
+    // Unwrap legacy .pls / plain .m3u playlist pointers (common on Radio Browser Discover feeds)
+    let mut status = resp.status();
+    if status.is_success() {
+        let ct_low = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let path_low = resp.url().path().to_ascii_lowercase();
+        let is_pls_or_m3u = ct_low.contains("scpls")
+            || path_low.ends_with(".pls")
+            || (path_low.ends_with(".m3u") && !path_low.ends_with(".m3u8"));
+        if is_pls_or_m3u {
+            let base = resp.url().clone();
+            let body = resp.text().await.unwrap_or_default();
+            let Some(inner_url) = extract_playlist_stream_url(&body, &base) else {
+                write_simple_response(&mut socket, "502 Bad Gateway", "text/plain", b"Empty playlist").await?;
+                return Ok(());
+            };
+            resp = match fetch_upstream_with_retry(&client, &inner_url).await {
+                Ok(r_inner) => r_inner,
+                Err(msg) => {
+                    write_simple_response(&mut socket, "502 Bad Gateway", "text/plain", msg.as_bytes()).await?;
+                    return Ok(());
+                }
+            };
+            status = resp.status();
         }
     }
 
-    let status = resp.status();
     if !status.is_success() {
         let status_str = format!(
             "{} {}",
@@ -582,5 +672,20 @@ https://cdn.example.com/live/seg002.aac?token=abc
         let orig = "https://stream.revma.ihrhls.com/zc185/hls.m3u8?a=1&b=hello+world";
         let enc = percent_encode(orig);
         assert_eq!(percent_decode(&enc), orig);
+    }
+
+    #[test]
+    fn extracts_stream_url_from_pls_and_m3u_playlists() {
+        let base = Url::parse("https://radio.example.com/listen.pls").unwrap();
+        let pls = "[playlist]\nNumberOfEntries=1\nFile1=https://ice.example.com/stream.mp3\nTitle1=Test\n";
+        assert_eq!(
+            extract_playlist_stream_url(pls, &base).unwrap().as_str(),
+            "https://ice.example.com/stream.mp3"
+        );
+        let m3u = "#EXTM3U\n#EXTINF:-1,Test\nhttps://cdn.example.com/live.aac\n";
+        assert_eq!(
+            extract_playlist_stream_url(m3u, &base).unwrap().as_str(),
+            "https://cdn.example.com/live.aac"
+        );
     }
 }
